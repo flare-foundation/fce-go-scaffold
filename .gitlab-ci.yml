@@ -1,5 +1,7 @@
 stages:
   - test
+  - sbom
+
 
 workflow:
   rules:
@@ -14,12 +16,25 @@ default:
 # both cgo modes, as make test-go: the image builds without cgo, -race needs cgo
 .go_test_command: &go_test_command "CGO_ENABLED=0 go test ./... && CGO_ENABLED=1 go test -race -covermode=atomic -coverprofile=coverage.out ./..."
 
+
 variables:
   GO_VERSION: "1.27.4"
   # keep in step with the Makefile's GOLANGCI_LINT
   GOLANGCI_VERSION: "v2.15.0"
 
+
+.reproducible_image_inputs: &reproducible_image_inputs
+  build_count: 2
+  source_labels_enabled: false
+  build_args_enabled: true
+  # keep in step with the Dockerfiles' SOURCE_DATE_EPOCH
+  build_args: "SOURCE_DATE_EPOCH=1790812800"
+
 include:
+  - component: gitlab.com/flarenetwork/ci-components-private/lgtm@2
+  - component: gitlab.com/flarenetwork/ci-components-private/dependency-track@2
+  - template: Jobs/Secret-Detection.latest.gitlab-ci.yml
+  - component: gitlab.com/flarenetwork/ci-components-private/lint-dockerfile@2
   - component: gitlab.com/flarenetwork/ci-components-private/lint-go@2
     inputs:
       go_version: "${GO_VERSION}"
@@ -45,6 +60,26 @@ include:
       go_version: "${GO_VERSION}"
       cobertura_go_version: "${GO_VERSION}"
       go_test_command: *go_test_command
+  - component: gitlab.com/flarenetwork/ci-components-private/test-reproducible-image@2
+    inputs:
+      <<: *reproducible_image_inputs
+      job_name_suffix: "-template"
+      dockerfile_path: "template/Dockerfile"
+  - component: gitlab.com/flarenetwork/ci-components-private/test-reproducible-image@2
+    inputs:
+      <<: *reproducible_image_inputs
+      job_name_suffix: "-direct"
+      dockerfile_path: "examples/direct/Dockerfile"
+  - component: gitlab.com/flarenetwork/ci-components-private/test-reproducible-image@2
+    inputs:
+      <<: *reproducible_image_inputs
+      job_name_suffix: "-external-api"
+      dockerfile_path: "examples/external-api/Dockerfile"
+  - component: gitlab.com/flarenetwork/ci-components-private/test-reproducible-image@2
+    inputs:
+      <<: *reproducible_image_inputs
+      job_name_suffix: "-wallets"
+      dockerfile_path: "examples/wallets/Dockerfile"
 
 .make:
   stage: test
@@ -69,6 +104,11 @@ go-mod-tidy:
     - mkdir -p $GOPATH $GOCACHE
     - go mod tidy -diff
     - cd launcher && go mod tidy -diff
+
+drift:
+  extends: .make
+  script:
+    - make drift
 
 .forge:
   extends: .make
