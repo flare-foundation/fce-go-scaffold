@@ -24,6 +24,7 @@ Then turn the template into your extension, as the [extension guide](extension-g
 | `examples/` | yours: keep them as references, or delete them; nothing else needs them |
 | `go.mod`, `go.sum` | yours to add dependencies to; every extension in the fork shares them, and they reach every image |
 | `README.md`, `CHANGELOG.md`, `CODEOWNERS`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE` | yours to rewrite |
+| `.gitlab-ci.yml`, `.lgtm.yaml` | Flare's pipeline: remove them, and set up your own |
 | `pkg/`, `sol/`, `conformance/`, `internal/`, `launcher/`, `docs/`, `fce-version`, `REPRODUCIBILITY.md`, `Makefile`, `.golangci.yml`, `renovate.json5`, `AGENTS.md`, `CLAUDE.md`, `GOAI.md` | shared: leave them untouched |
 
 A local edit to a shared part makes later merges conflict there.
