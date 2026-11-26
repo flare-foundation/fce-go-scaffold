@@ -1,3 +1,4 @@
+#checkov:skip=CKV_DOCKER_2:HEALTHCHECK not applicable, the image runs in Confidential Space
 # The extension's TEE image: the launcher as PID 1, tee-node as root, the extension as 65532.
 # Context: the repository root. Build it with make image: Confidential Space attests the image's hash,
 # and REPRODUCIBILITY.md lists what the hash depends on.
