@@ -1,7 +1,7 @@
 # Contracts
 
 An extension's entrypoint contract sends its instructions to its TEE machines, on chain.
-The wire rules between tee-node and the extension are in [extension-contract.md](extension-contract.md); this page covers the Solidity side.
+The wire rules between fcc-node and the extension are in [extension-contract.md](extension-contract.md); this page covers the Solidity side.
 
 ## 1. Layout
 
@@ -41,11 +41,11 @@ contract InstructionSender is ExtensionBase {
 - The constructor takes the FlareTeeManager diamond, which serves every TEE facet, and refuses an address without code.
 - Op constants must equal the Go side's names: Solidity's `bytes32("MY_EXTENSION")` and Go's `op.Type("MY_EXTENSION").Hash()` give the same bytes, UTF-8 right-padded to 32.
 - Write one payable send function per instruction command, with the `chargesFees` modifier.
-- tee-node doesn't pass the caller to the extension, so encode `msg.sender` into the payload when the extension needs it.
+- fcc-node doesn't pass the caller to the extension, so encode `msg.sender` into the payload when the extension needs it.
 - Input a user encrypts to a TEE's key is public on chain: have its plaintext name the sender, and the extension check it against the `msg.sender` the contract encodes, or bind it to the sender another way, so nobody can send a copy as theirs.
   The [direct example](../examples/direct/README.md)'s `bid` does.
-- Direct commands have no function here: clients post them to tee-proxy's `/direct`.
-  A tee-proxy fork, or a service in front of `/direct`, can add checks of its own; the extension still authorizes every direct action itself.
+- Direct commands have no function here: clients post them to fcc-proxy's `/direct`.
+  An fcc-proxy fork, or a service in front of `/direct`, can add checks of its own; the extension still authorizes every direct action itself.
 - The platform refuses an empty op type, op command or message, and op types starting with `F_`, which are the system's: the chain takes them only from system senders, and `/direct` refuses them.
 
 ## 3. Sending and fees
@@ -181,12 +181,12 @@ On chain, `_teeSigner(digest, signature)` checks a TEE's signature: it recovers 
 - **Sign a message of your own.**
   The extension builds it, opening with a tag of its own, and signs it with `SignTEE`; the contract recomputes it and passes its keccak256 to `_teeSigner`.
   The [external-api example](../examples/external-api/README.md) signs its price this way.
-- **Or check tee-node's own signature on the result.**
-  tee-node signs every result over `keccak256(abi.encode(bytes32("TEE_ACTION_RESULT"), chainId, h))`, where `h` is the keccak256 of `keccak256(data)`, the id, `keccak256(submissionTag)` and the status, packed; EIP-191, `V` 0 or 1.
-  Accept it only with the tag `threshold`, status 1, and an instruction id the contract recorded: tee-proxy picks a direct action's id.
-  It is tee-node's format for its proxy, not a published interface, so it may change.
+- **Or check fcc-node's own signature on the result.**
+  fcc-node signs every result over `keccak256(abi.encode(bytes32("TEE_ACTION_RESULT"), chainId, h))`, where `h` is the keccak256 of `keccak256(data)`, the id, `keccak256(submissionTag)` and the status, packed; EIP-191, `V` 0 or 1.
+  Accept it only with the tag `threshold`, status 1, and an instruction id the contract recorded: fcc-proxy picks a direct action's id.
+  It is fcc-node's format for its proxy, not a published interface, so it may change.
 - **Bind the signature to the request, and bound how late it may land.**
-  tee-node doesn't remember instructions, so the operator can deliver one again, or hold it back; the external-api example binds its price to the instruction id, and refuses it 10 minutes after the request.
+  The operator can hold an instruction back, so its result lands late; the external-api example binds its price to the instruction id, and refuses it 10 minutes after the request.
 - **Production isn't freshly attested.**
   A machine stays in production after its availability check lapses, until someone pauses it; check `getAvailabilityCheckValidity` too if that matters.
 - **A test machine passes too.**
@@ -213,7 +213,7 @@ At each availability check, the registry asks the verifier about the state the T
 
 - Refusing it fails the check, and lets anyone holding the proof suspend the machine.
 - A revert makes every availability check of the machine revert, so a verifier never reverts.
-- tee-node reports a `stateVersion` of all ones and no bytes when the extension's `/state` fails, and a machine that just booted reports its empty state: the verifier decides what both mean.
+- fcc-node reports a `stateVersion` of all ones and no bytes when the extension's `/state` fails, and a machine that just booted reports its empty state: the verifier decides what both mean.
 - It is told the TEE's id, so it can compare the state with what the contract sent that machine.
 
 The [direct example](../examples/direct/README.md#state)'s contract is one: it checks each machine has applied the admins it set for it.

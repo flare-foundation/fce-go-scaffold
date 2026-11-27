@@ -1,6 +1,6 @@
 # Direct actions
 
-A direct action reaches the extension only through tee-proxy, never from the chain: no fee, and no data providers' signatures.
+A direct action reaches the extension only through fcc-proxy, never from the chain: no fee, and no data providers' signatures.
 In exchange, nobody vouches for it, so the extension decides who may send it and what a replay does.
 The [direct example](../examples/direct/README.md) shows both.
 
@@ -10,7 +10,7 @@ The [direct example](../examples/direct/README.md) shows both.
    The proxy accepts it only when its operator enables `/direct`, and then from anyone holding its API key, or from anyone if the key is optional.
    It refuses system op types (`F_…`).
 2. The proxy answers the action it queued, with a random id.
-3. tee-node takes it from the proxy's direct queue, checks only that its op type isn't a system one and its tag isn't an instruction's, and calls the extension with channel `direct` and tag `submit`.
+3. fcc-node takes it from the proxy's direct queue, checks only that its op type isn't a system one and its tag isn't an instruction's, and calls the extension with channel `direct` and tag `submit`.
 4. The client reads the signed result at the proxy's `GET /action/result/<id>?submissionTag=submit`, for 30 minutes by default.
 
 Each TEE has its own proxy, so a direct action reaches only the TEE behind the proxy it was posted to.
@@ -26,14 +26,14 @@ The rules every answer follows are in the [extension contract](extension-contrac
 
 Nothing tells the extension who posted a direct action.
 The proxy's API key only opens `/direct`: it isn't forwarded, and everyone holding it shares it.
-A tee-proxy fork, or a service in front of `/direct`, can add checks of its own, such as who may post; the extension still decides, by the rules it holds in the TEE.
+An fcc-proxy fork, or a service in front of `/direct`, can add checks of its own, such as who may post; the extension still decides, by the rules it holds in the TEE.
 So the authorization travels in the payload:
 
 - **A signature from a key the extension trusts.**
   In the direct example, the contract's owner sets an admin on-chain, and the extension accepts secrets only when the admin signed them.
   Setting the trusted key on-chain keeps it out of the operator's hands and out of the image.
 - **An authorization carried in the payload.**
-  tee-node's own `F_POLICY` / `UPDATE_POLICY` direct action works this way: it carries the data providers' signatures over the new policy, so who delivers it doesn't matter.
+  fcc-node's own `F_POLICY` / `UPDATE_POLICY` direct action works this way: it carries the data providers' signatures over the new policy, so who delivers it doesn't matter.
 
 Either way, sign more than the data:
 
@@ -55,7 +55,7 @@ So each direct action is one of:
   The direct example's `ROTATE` carries a counter, which must be above the last one accepted from that admin.
 
 Memory is enough to hold the counters, and no clock is needed.
-A restarted TEE has a new key, so a new address, which payloads signed before don't name; and the launcher never restarts the extension without tee-node.
+A restarted TEE has a new key, so a new address, which payloads signed before don't name; and the launcher never restarts the extension without fcc-node.
 
 Some actions are idempotent because another system refuses the repeat: signing the same transaction twice gives the same transaction, and the chain's nonce lets it through only once.
 

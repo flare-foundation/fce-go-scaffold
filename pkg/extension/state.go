@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/flare-foundation/tee-node/pkg/types"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 )
 
 // StateFunc returns the extension's state for GET /state: a version naming
@@ -38,7 +38,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	if s.state != nil {
 		o := s.runState(r.Context())
 		if o.err != nil {
-			// tee-node records any non-200 as state unavailable
+			// fcc-node records any non-200 as state unavailable
 			http.Error(w, "state unavailable", http.StatusInternalServerError)
 			return
 		}
@@ -50,7 +50,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "state unavailable", http.StatusInternalServerError)
 		return
 	}
-	// tee-node cuts the response here, so a larger one would arrive truncated
+	// fcc-node cuts the response here, so a larger one would arrive truncated
 	if len(body) > MaxStateResponseSize {
 		s.log.Errorf("state response of %d bytes exceeds %d", len(body), MaxStateResponseSize)
 		http.Error(w, "state unavailable", http.StatusInternalServerError)

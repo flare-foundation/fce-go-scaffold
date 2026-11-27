@@ -12,22 +12,22 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/fce-go-scaffold/pkg/internal/signport"
 	"github.com/flare-foundation/go-flare-common/pkg/logger"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/instruction"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/op"
-	"github.com/flare-foundation/tee-node/pkg/types"
 )
 
-// Limits mirror tee-node v0.0.30 (internal/settings); re-check them on every tee-node bump.
+// Limits mirror fcc-node v0.1.0 (internal/settings); re-check them on every fcc-node bump.
 const (
-	// MaxBodySize caps the /action body; tee-node fetches actions with the same cap (MaxFetchResponseSize).
+	// MaxBodySize caps the /action body; fcc-node fetches actions with the same cap (MaxFetchResponseSize).
 	MaxBodySize = 10 * 1024 * 1024
 	// MaxInstructionMessageSize caps an instruction's message (MaxInstructionSize).
 	MaxInstructionMessageSize = 100 * 1024
 	// MaxDirectMessageSize caps a direct action's message (MaxActionSize).
 	MaxDirectMessageSize = 10 * 1024 * 1024
-	// MaxStateResponseSize caps the encoded /state response; tee-node cuts it there (MaxFetchResponseSize).
+	// MaxStateResponseSize caps the encoded /state response; fcc-node cuts it there (MaxFetchResponseSize).
 	MaxStateResponseSize = 10 * 1024 * 1024
 )
 
@@ -36,14 +36,14 @@ const (
 	// DefaultPostWindow is how long each result post from a long-running job retries.
 	DefaultPostWindow = time.Minute
 	// DefaultMaxResultSize caps a result as the node posts it to the proxy:
-	// signed, data hex-encoded. It is tee-node v0.0.30's MaxFetchResponseSize,
-	// what the node already moves from the proxy within 2 s; tee-proxy
-	// v0.0.27 refuses more than 25 MiB.
+	// signed, data base64-encoded. It is fcc-node v0.1.0's MaxFetchResponseSize,
+	// what the node already moves from the proxy within 2 s; fcc-proxy
+	// v0.1.0 refuses more than 25 MiB.
 	DefaultMaxResultSize = 10 * 1024 * 1024
 )
 
 // HandlerTimeout bounds a handler and the state function.
-// tee-node waits 2 s for a response (ProxyTimeout); the rest is headroom.
+// fcc-node waits 2 s for a response (ProxyTimeout); the rest is headroom.
 const HandlerTimeout = 1500 * time.Millisecond
 
 const (
@@ -104,11 +104,11 @@ func WithMaxResultSize(n int) Option {
 }
 
 // WithDirectTags also accepts direct actions with these submission tags,
-// besides submit, for a tee-proxy adapted to send them. Empty tags are ignored,
-// and so are threshold and end: tee-proxy picks a direct action's id, so a
+// besides submit, for an fcc-proxy adapted to send them. Empty tags are ignored,
+// and so are threshold and end: fcc-proxy picks a direct action's id, so a
 // direct result with an instruction's tag could pass as that instruction's.
 // Results echo the tag; handlers don't see it. Instructions keep threshold:
-// tee-node refuses any other instruction tag.
+// fcc-node refuses any other instruction tag.
 func WithDirectTags(tags ...types.SubmissionTag) Option {
 	return func(s *Server) {
 		for _, t := range tags {
@@ -119,7 +119,7 @@ func WithDirectTags(tags ...types.SubmissionTag) Option {
 	}
 }
 
-// Server serves POST /action and GET /state to tee-node.
+// Server serves POST /action and GET /state to fcc-node.
 // Register handlers before serving; the server does not serialize calls.
 type Server struct {
 	mux    *http.ServeMux
@@ -219,7 +219,7 @@ func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// not an action: tee-node then builds the failed result for the right id itself
+	// not an action: fcc-node then builds the failed result for the right id itself
 	var a types.Action
 	if err := json.Unmarshal(body, &a); err != nil || a.Data.ID == (common.Hash{}) {
 		http.Error(w, "invalid action", http.StatusBadRequest)
@@ -245,7 +245,7 @@ func (s *Server) process(ctx context.Context, a *types.Action) types.ActionResul
 			return fail(res, err)
 		}
 		res = newResult(a, df.OPType, df.OPCommand)
-		// tee-node refuses these first; no handler, default included, may get them
+		// fcc-node refuses these first; no handler, default included, may get them
 		if isSystem(df.OPType) {
 			return fail(res, errSystemOp)
 		}
@@ -320,10 +320,13 @@ func (s *Server) run(ctx context.Context, res types.ActionResult, f func(context
 	}
 }
 
-// parse mirrors tee-node's processorutils.Parse: size-capped, lenient JSON.
+// parse mirrors fcc-node's processorutils.Parse: size-capped, a JSON object, lenient JSON.
 func parse[T any](msg []byte, limit int) (*T, error) {
 	if len(msg) > limit {
 		return nil, errMessageTooLarge
+	}
+	if types.CheckMessage(msg) != nil {
+		return nil, errInvalidMessage
 	}
 	var v T
 	if err := json.Unmarshal(msg, &v); err != nil {

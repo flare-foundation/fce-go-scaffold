@@ -1,4 +1,4 @@
-// Package signport calls tee-node's sign port on loopback. pkg/node wraps it
+// Package signport calls fcc-node's sign port on loopback. pkg/node wraps it
 // for extensions; result posting stays here, so only the library can post.
 package signport
 
@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/flare-foundation/tee-node/pkg/types"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 )
 
 // Errors never include the node's response body, which may echo inputs.

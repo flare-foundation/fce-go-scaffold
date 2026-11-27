@@ -12,7 +12,7 @@
 
 # FCC extension scaffold
 
-The starting point for building a Flare Confidential Compute (FCC) extension: an application that runs in a TEE beside tee-node, reached through its own contract on chain, or through direct actions.
+The starting point for building a Flare Confidential Compute (FCC) extension: an application that runs in a TEE beside fcc-node, reached through its own contract on chain, or through direct actions.
 The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions; [docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
@@ -22,9 +22,9 @@ The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) dep
 
 - The [rules](docs/rules.md) an extension follows, each with what enforces it, and the [assumptions](docs/assumptions.md) behind them: who can do what.
 - A template to turn into your extension, and examples, most showing more than one concept.
-- A Go library for what every extension needs: serving tee-node, calling its sign port, decoding payloads strictly.
+- A Go library for what every extension needs: serving fcc-node, calling its sign port, decoding payloads strictly.
 - A base for the extension's entrypoint contract: sending instructions, fees, checking a TEE's signature.
-- A reproducible image: tee-node and the extension under a launcher, the same hash from the same code.
+- A reproducible image: fcc-node and the extension under a launcher, the same hash from the same code.
 - The [extension contract](docs/extension-contract.md): the wire rules in any language, which `fce conformance` checks.
 
 ## Start
@@ -35,11 +35,11 @@ The [glossary](docs/glossary.md) defines the terms the docs use.
 ## Layout
 
 - `pkg/`: the Go library every extension uses.
-  - `pkg/extension` serves the extension's API to tee-node: a handler per op pair, answering at once or through a background job.
-  - `pkg/node` calls tee-node's sign port, to sign or decrypt with the TEE key, or with a wallet key the TEE holds.
+  - `pkg/extension` serves the extension's API to fcc-node: a handler per op pair, answering at once or through a background job.
+  - `pkg/node` calls fcc-node's sign port, to sign or decrypt with the TEE key, or with a wallet key the TEE holds.
   - `pkg/payload` decodes the extension's own payloads strictly: ABI only in its canonical encoding, JSON without unknown fields.
 - `template/`: the minimal extension a fork turns into its own; see its [README](template/README.md).
-- `examples/`: small extensions, laid out as the template, most showing more than one concept: [`direct`](examples/direct/README.md) provisions secrets through direct actions: authorized, safe to replay, encrypted to the TEE; runs hidden auctions, with bids encrypted to the TEE through its contract and the winner signed for it; and reports its admin as state, which its contract checks; [`external-api`](examples/external-api/README.md) fetches a price from three APIs over TLS, past tee-node's 2 s, with partial results, and signs it for its contract to check; [`wallets`](examples/wallets/README.md) signs EVM transactions with a wallet key tee-node keeps in the TEE, for a signer the wallet's project owner names, numbered by its contract.
+- `examples/`: small extensions, laid out as the template, most showing more than one concept: [`direct`](examples/direct/README.md) provisions secrets through direct actions: authorized, safe to replay, encrypted to the TEE; runs hidden auctions, with bids encrypted to the TEE through its contract and the winner signed for it; and reports its admin as state, which its contract checks; [`external-api`](examples/external-api/README.md) fetches a price from three APIs over TLS, past fcc-node's 2 s, with partial results, and signs it for its contract to check; [`wallets`](examples/wallets/README.md) signs EVM transactions with a wallet key fcc-node keeps in the TEE, for a signer the wallet's project owner names, numbered by its contract.
 - `sol/`: the shared Solidity base every extension's entrypoint contract inherits, with its tests and the mock FlareTeeManager extensions test against.
 - `docs/`: [the docs](docs/README.md): architecture, assumptions, rules, the Go and contract guides, direct actions, testing, a draft on production, forking, the extension contract, and a [glossary](docs/glossary.md).
 - `conformance/`: the format of each extension's conformance fixtures, which `fce`, the tooling repo's CLI, checks the extension against.
@@ -56,7 +56,7 @@ Forks leave the shared parts untouched: everything above but `template/` and `ex
 - gcc, for the tests that run with cgo
 - Foundry 1.7.1 or higher
 - Docker with buildx, for the image: `make image`, `make repro` and `fce image-check`
-- `fce`, the CLI of the [tooling repo](https://github.com/flare-foundation/fce-tooling), at a version `fce-version` names (`v0.1` is any v0.1.x), for conformance and the image checks
+- `fce`, the CLI of the [tooling repo](https://github.com/flare-foundation/fce-tooling), at a version `fce-version` names (`v0.2` is any v0.2.x), for conformance and the image checks
 
 ## Before you install or run anything
 

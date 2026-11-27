@@ -9,10 +9,10 @@ import (
 	"testing"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/go-flare-common/pkg/logger"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/instruction"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/op"
-	"github.com/flare-foundation/tee-node/pkg/types"
 	"github.com/stretchr/testify/require"
 )
 
@@ -41,11 +41,19 @@ func newTestServer(t *testing.T) *Server {
 	return s
 }
 
+// rawAction puts msg in the body verbatim: json.Marshal would compact it, or refuse it.
 func rawAction(t *testing.T, typ types.ActionType, tag types.SubmissionTag, msg []byte) []byte {
 	t.Helper()
-	b, err := json.Marshal(types.Action{Data: types.ActionData{ID: testID, Type: typ, SubmissionTag: tag, Message: msg}})
+	b, err := json.Marshal(types.Action{Data: types.ActionData{ID: testID, Type: typ, SubmissionTag: tag, Message: json.RawMessage("null")}})
 	require.NoError(t, err)
-	return b
+	const placeholder = `"message":null`
+	require.Equal(t, 1, bytes.Count(b, []byte(placeholder)))
+	return bytes.Replace(b, []byte(placeholder), append([]byte(`"message":`), msg...), 1)
+}
+
+// objectOfSize is a JSON object of n bytes, n >= 2.
+func objectOfSize(n int) []byte {
+	return append(append([]byte("{"), bytes.Repeat([]byte(" "), n-2)...), '}')
 }
 
 func instructionAction(t *testing.T, opType op.Type, opCommand op.Command, payload []byte) []byte {

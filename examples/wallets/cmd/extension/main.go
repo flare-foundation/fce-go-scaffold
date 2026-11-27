@@ -1,4 +1,4 @@
-// Command extension serves tee-node's calls to the extension until it is stopped.
+// Command extension serves fcc-node's calls to the extension until it is stopped.
 package main
 
 import (
@@ -30,7 +30,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
-	// the wallet keys are tee-node's; the extension reaches them through the sign port
+	// the wallet keys are fcc-node's; the extension reaches them through the sign port
 	srv := extension.New()
 	app.Register(srv, node.New(env.SignPort))
 	return srv.ListenAndServe(ctx, env.ExtensionPort)

@@ -1,6 +1,6 @@
 # External-API example
 
-Calling outside services from the TEE: over TLS, past tee-node's 2 s, with partial results; and putting the TEE's answer on chain, signed.
+Calling outside services from the TEE: over TLS, past fcc-node's 2 s, with partial results; and putting the TEE's answer on chain, signed.
 `GET_PRICE` asks three public APIs for a pair's price: the extension answers `status 2` at once, posts each source's price as a partial result as it arrives, then their median, signed with the TEE key, as the final result.
 Anyone can submit that to the contract, which checks the signature and keeps the latest price per pair.
 
@@ -38,7 +38,7 @@ A caller sends `GET_PRICE` through `InstructionSender.getPrice(pair)`, paying at
 The results land on the TEE's proxy; [on chain](#on-chain) says how the final one gets to the contract.
 The TEE answers each instruction once: delivered again, it answers `error: instruction already answered`.
 `GET_PRICE_DIRECT` is posted to the proxy, as the [template](../../template/README.md#my_direct_command) shows.
-Its answer is unsigned: tee-proxy picks a direct action's id, so a signed answer could pass as an instruction's.
+Its answer is unsigned: fcc-proxy picks a direct action's id, so a signed answer could pass as an instruction's.
 
 ## Trusting the sources
 
@@ -57,7 +57,7 @@ The operator runs the machine and its network, so every answer is treated as hos
 ## On chain
 
 `getPrice` records each request: its instruction id, the pair, the TEE it went to, and its block's timestamp, `requestedAt`.
-The TEE signs its final answer with the TEE key, through tee-node's sign port, over
+The TEE signs its final answer with the TEE key, through fcc-node's sign port, over
 
 ```
 abi.encode(bytes32 "PRICES_PRICE_V1", bytes32 instructionId, keccak256(abi.encode(pair, price, decimals, sources)))
@@ -77,10 +77,10 @@ An answer to an older request than the stored price's is accepted, and not store
 
 The instruction id makes each signature good for one request, on one chain, at one contract: it arrives with the instruction, signed by the data providers, and the contract accepts it once.
 So the extension needs no chain id.
-`PRICES_PRICE_V1` keeps the signature from meaning anything else, such as one of tee-node's own.
+`PRICES_PRICE_V1` keeps the signature from meaning anything else, such as one of fcc-node's own.
 
 The TEE answers each instruction once per boot.
-tee-node doesn't remember instructions, and the operator could otherwise deliver one again, fetch anew, and submit the price it likes.
+fcc-node accepts each instruction once, and the extension also refuses an id it answered, so the operator can't have it fetch anew and submit the price it likes.
 
 ### Limits
 
@@ -99,9 +99,9 @@ tee-node doesn't remember instructions, and the operator could otherwise deliver
 
 ## Time
 
-tee-node waits 2 s for an answer, and three APIs can take longer, so the extension answers `status 2` at once and fetches in the background, each source for up to 5 s.
+fcc-node waits 2 s for an answer, and three APIs can take longer, so the extension answers `status 2` at once and fetches in the background, each source for up to 5 s.
 The partial results get statuses 4, 5 and 6, in the order the sources answer; the final result is `1`, or `0`.
-tee-proxy keeps the highest status, so a consumer waits for the final result, and times out: a restart in between leaves the action pending forever.
+fcc-proxy keeps the highest status, so a consumer waits for the final result, and times out: a restart in between leaves the action pending forever.
 
 `GET_PRICE_DIRECT` needs no replay protection: a replay fetches again and changes nothing.
 Each one still costs a request to every source, and all requests share their rate limits.

@@ -29,8 +29,8 @@ Each pair belongs to one channel, instructions or direct actions, never both.
 
 | | Instruction | Direct action |
 |---|---|---|
-| Sent by | your contract, on chain | a client, to tee-proxy's `POST /direct` |
-| Checked by tee-node | the data providers' signatures and threshold | only that its op type isn't a system one, `F_` |
+| Sent by | your contract, on chain | a client, to fcc-proxy's `POST /direct` |
+| Checked by fcc-node | the data providers' signatures and threshold | only that its op type isn't a system one, `F_` |
 | Who may send it | decided on chain | anyone the proxy lets in; your handler authorizes |
 | Payload | ABI, as the contract encodes it | your choice; JSON in the template |
 
@@ -60,13 +60,13 @@ func getPrice(ctx context.Context, i *instruction.DataFixed) ([]byte, extension.
 - Registration panics on a mistake: a pair registered twice, an op type starting with `F_`, or a name over 32 bytes.
 - An instruction's payload is `i.OriginalMessage`; `i` also carries the instruction id, the TEE id and the cosigners.
   There is no sender: if you need the caller, your contract encodes `msg.sender` into the payload.
-  tee-node doesn't remember instructions: the operator can deliver one again, or after a newer one, while its signing policy is the active one or the one before.
-  So make it idempotent, or refuse replays; where order matters, have the contract number them, as the [direct example](../examples/direct/README.md)'s `setAdmin` does.
+  fcc-node accepts each instruction once, but the operator can deliver one after a newer one, while its signing policy is the active one or the one before.
+  So where order matters, have the contract number them, as the [direct example](../examples/direct/README.md)'s `setAdmin` does.
 - A direct action's payload is `d.Message`.
   Anyone the proxy lets in can send it, and the handler can't tell who did, so check an authorization the payload carries.
   Anyone who saw it can send it again, so make it idempotent, or refuse replays.
   [Direct actions](direct-actions.md) and the [direct example](../examples/direct/README.md) show how.
-- A direct action arrives with the `submit` tag, which tee-proxy's `/direct` sets.
+- A direct action arrives with the `submit` tag, which fcc-proxy's `/direct` sets.
   If you adapt the proxy to send your own tags, accept them with `extension.WithDirectTags` in `main.go`, and give the fixtures a `submissionTag`; results echo the tag, handlers don't see it.
   `threshold` and `end` stay the instructions' tags: `extension.WithDirectTags` ignores them.
 - Decode your own payloads strictly, with [`pkg/payload`](../pkg/payload).
@@ -94,7 +94,7 @@ Don't write secrets to stdout or stderr either: on a debug image or a test machi
 
 ## 4. Fast or long-running
 
-A handler has `extension.HandlerTimeout`, 1.5 s, to answer; tee-node waits 2 s in all.
+A handler has `extension.HandlerTimeout`, 1.5 s, to answer; fcc-node waits 2 s in all.
 After that the library answers `status 0` with `error: deadline exceeded`, and a result the handler returns later is lost.
 Honour `ctx`, so a late handler stops instead of changing state nobody will hear about.
 
@@ -117,15 +117,15 @@ return []byte("accepted"), func(ctx context.Context, p *extension.Progress) ([]b
 }, nil
 ```
 
-- `p.Post` posts a partial result and waits until tee-node takes it.
-  Statuses end at 255, so a job has 252 partials.
+- `p.Post` posts a partial result and waits until fcc-node takes it.
+  Statuses end at 254, so a job has 251 partials.
   To keep working while a post is in flight, call `p.Post` from your own goroutine; statuses follow call order.
 - Long-running mode needs the sign port: `main.go` passes `extension.WithSignPort`.
 - These defaults are yours to set, in `main.go`:
   - `extension.WithPostWindow`: how long each post retries before the result is dropped and logged; one minute by default.
-  - `extension.WithMaxResultSize`: the largest result tee-node may post; 10 MiB by default, measured as tee-node posts it, signed with `data` hex-encoded.
+  - `extension.WithMaxResultSize`: the largest result fcc-node may post; 10 MiB by default, measured as fcc-node posts it, signed with `data` base64-encoded.
     A larger answer or final result becomes `status 0`, and a larger partial isn't posted.
-    tee-proxy refuses more than 25 MiB.
+    fcc-proxy refuses more than 25 MiB.
 - The library doesn't limit how many jobs run at once; bound them yourself if you need to.
 - Nor does it limit how long a job runs: bound it yourself, with `context.WithTimeout` on the `Run`'s context, and return the context's error as the failure.
   The external-api example bounds each source it fetches this way.
@@ -136,7 +136,7 @@ return []byte("accepted"), func(ctx context.Context, p *extension.Progress) ([]b
 
 ## 5. State
 
-`GET /state` reports the extension's state, which tee-node includes in its signed TEE info.
+`GET /state` reports the extension's state, which fcc-node includes in its signed TEE info.
 Without a state function the library serves the zero state: a zero `stateVersion` and no bytes.
 
 ```go
@@ -154,7 +154,7 @@ s.RegisterStateFunc(func(ctx context.Context) (common.Hash, []byte, error) {
 
 ## 6. The TEE key and wallet keys
 
-[`pkg/node`](../pkg/node) calls tee-node's sign port:
+[`pkg/node`](../pkg/node) calls fcc-node's sign port:
 
 ```go
 tee := node.New(env.SignPort)
@@ -163,16 +163,16 @@ plain, err := tee.Decrypt(ctx, ciphertext) // ECIES with the TEE key
 addr, err := tee.TEEAddress(ctx)           // the teeId; once, at startup
 ```
 
-- `SignTEE` signs in the same domain as tee-node's own signatures.
+- `SignTEE` signs in the same domain as fcc-node's own signatures.
   Never let a user choose the bytes it signs: build the message yourself, in a format only your extension uses.
   Encode it unambiguously, with `abi.encode`, never by concatenating variable-length fields, and hash bytes as received, never a re-encoding.
   The [external-api example](../examples/external-api/README.md) signs its price this way, for its contract to check.
-- Users encrypt to the TEE's public key, which tee-node publishes in its TEE info.
+- Users encrypt to the TEE's public key, which fcc-node publishes in its TEE info.
   The [direct example](../examples/direct/README.md) takes such input both ways: the admin's secrets as direct actions, users' bids through its contract.
   A ciphertext is as long as its plaintext, and public: give such input a fixed length, padding what varies, as the direct example's bids do.
   A restarted TEE has a new key, so older ciphertexts can no longer be decrypted.
-- A call retries while tee-node isn't listening yet, until `ctx` ends.
-- `node.ErrBadRequest` means tee-node refused the input, for example a ciphertext it can't decrypt.
+- A call retries while fcc-node isn't listening yet, until `ctx` ends.
+- `node.ErrBadRequest` means fcc-node refused the input, for example a ciphertext it can't decrypt.
 
 The wallet keys the TEE holds are reached the same way:
 
@@ -182,8 +182,8 @@ sig, err := tee.SignWallet(ctx, walletID, keyID, msg)              // by the key
 plain, err := tee.DecryptWallet(ctx, walletID, keyID, ciphertext) // ECIES with the wallet key
 ```
 
-- tee-node generates the keys and keeps them; the extension learns a wallet's id and key id only from its payloads.
-- tee-node signs with any key the TEE holds, and checks only an instruction's own cosigners.
+- fcc-node generates the keys and keeps them; the extension learns a wallet's id and key id only from its payloads.
+- fcc-node signs with any key the TEE holds, and checks only an instruction's own cosigners.
   So the contract decides who may use which wallet, and the extension checks the key's type and the instruction's cosigners against the wallet's.
   The [wallets example](../examples/wallets/README.md) signs EVM transactions this way.
 - `node.ErrNotFound` means the TEE doesn't hold that key.

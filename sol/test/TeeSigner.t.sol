@@ -95,7 +95,7 @@ contract TeeSignerTest is Test {
         ext.teeSigner(DIGEST, sig);
     }
 
-    // tee-node's sign port gives V 0 or 1: the extension adds 27, or nothing recovers.
+    // fcc-node's sign port gives V 0 or 1: the extension adds 27, or nothing recovers.
     function test_RevertWhen_VNotRaised() public {
         bytes memory sig = _sign(teeKey, DIGEST);
         sig[64] = bytes1(uint8(sig[64]) - 27);

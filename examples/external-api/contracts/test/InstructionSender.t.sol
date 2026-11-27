@@ -269,7 +269,7 @@ contract SubmitPriceTest is Test {
         sender.submitPrice(id, result);
     }
 
-    // tee-node's sign port gives V 0 or 1: the Go side adds 27, or nothing recovers.
+    // fcc-node's sign port gives V 0 or 1: the Go side adds 27, or nothing recovers.
     function test_RevertWhen_VNotAdjusted() public {
         bytes32 id = _request("BTC/USD");
         bytes memory result = signed(teeKey, id, "BTC/USD", PRICE);

@@ -188,7 +188,7 @@ func (k keyStub) SignWallet(_ context.Context, _ common.Hash, _ uint64, msg []by
 	return crypto.Sign(crypto.Keccak256(msg), prv)
 }
 
-// evmKey is key's info as tee-node answers it.
+// evmKey is key's info as fcc-node answers it.
 func evmKey(key *big.Int) *wallet.IWalletKeyManagerKeyExistence {
 	prv, err := crypto.ToECDSA(common.LeftPadBytes(key.Bytes(), 32))
 	if err != nil {

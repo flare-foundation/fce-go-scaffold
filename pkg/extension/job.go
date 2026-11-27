@@ -2,13 +2,14 @@ package extension
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"sync"
 
 	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/op"
-	"github.com/flare-foundation/tee-node/pkg/types"
 )
 
 // Run is a handler's long-running part. The library starts it in the
@@ -34,7 +35,8 @@ type Progress struct {
 }
 
 // Post posts data as the job's next partial result, status 4 upward.
-// Statuses end at 255, so a job has 252 partials; Post errors beyond.
+// Statuses end at 254, fcc-proxy keeping 255 for a declined instruction, so a
+// job has 251 partials; Post errors beyond.
 // It blocks until the node takes the result; after the post window, ctx's end
 // or server shutdown, the partial is dropped and logged, and Post returns the error.
 // A job that shouldn't wait posts from its own goroutine; statuses follow call order.
@@ -112,10 +114,14 @@ func (s *Server) fit(r types.ActionResult) types.ActionResult {
 }
 
 // tooLarge measures the body the node posts to the proxy: the result and its
-// signature. Data is added as hex, so a large result is never encoded here.
+// signature. Data is added as base64, so a large result is never encoded here.
 func (s *Server) tooLarge(r *types.ActionResult) bool {
 	head := *r
 	head.Data = nil
 	b, err := json.Marshal(types.ActionResponse{Result: head, Signature: make([]byte, crypto.SignatureLength)})
-	return err != nil || len(b)+2*len(r.Data) > s.maxResult
+	n := len(b)
+	if r.Data != nil { // a quoted string in place of null
+		n += base64.StdEncoding.EncodedLen(len(r.Data)) + len(`""`) - len("null")
+	}
+	return err != nil || n > s.maxResult
 }

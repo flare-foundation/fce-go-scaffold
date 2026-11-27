@@ -207,7 +207,7 @@ contract StateVerifierTest is Test {
         assertTrue(sender.verifyTeeState(otherTee, version, abi.encode(uint64(1), admin)));
     }
 
-    // tee-node doesn't order instructions: a TEE that got 2 first refuses 1, and holds 2.
+    // fcc-node doesn't order instructions: a TEE that got 2 first refuses 1, and holds 2.
     function test_Reordered() public {
         _setAdminOn(admin, tee);
         _setAdminOn(newAdmin, tee);
@@ -232,7 +232,7 @@ contract StateVerifierTest is Test {
     function test_RefusesOtherEncodings() public {
         _setAdminOn(admin, tee);
         bytes memory good = abi.encode(uint64(1), admin);
-        assertFalse(sender.verifyTeeState(tee, bytes32(type(uint256).max), ""), "tee-node's state unavailable");
+        assertFalse(sender.verifyTeeState(tee, bytes32(type(uint256).max), ""), "fcc-node's state unavailable");
         assertFalse(sender.verifyTeeState(tee, bytes32(0), ""), "the empty state");
         assertFalse(sender.verifyTeeState(tee, bytes32(0), good), "another version");
         assertFalse(sender.verifyTeeState(tee, version, bytes.concat(good, hex"00")), "trailing bytes");

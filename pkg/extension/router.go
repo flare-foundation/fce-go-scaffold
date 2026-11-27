@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/instruction"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/op"
-	"github.com/flare-foundation/tee-node/pkg/types"
 )
 
 // InstructionHandler handles an instruction whose threshold was reached; the
@@ -29,7 +29,7 @@ type route struct {
 	direct      DirectHandler
 }
 
-// systemPrefix marks op types reserved for tee-node.
+// systemPrefix marks op types reserved for fcc-node.
 const systemPrefix = "F_"
 
 // RegisterInstructionHandler registers h for instructions with the op pair.

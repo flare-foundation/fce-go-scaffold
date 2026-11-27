@@ -5,8 +5,8 @@
 > `fce` helps only with `deploy`, `add-version`, `governance` and `disable-version`; the rest is by hand.
 > Each **TODO** stands where nothing has checked the answer yet; [open points](#open-points) lists what is known but untested.
 
-A production machine runs the extension's image on a Google Cloud [Confidential Space](https://cloud.google.com/confidential-computing/confidential-space/docs/confidential-space-overview) VM, tee-node with the image's `MODE=0`, and Confidential Space attests the image's hash.
-tee-proxy, Redis and an indexer run outside the TEE, on hosts the [operator](assumptions.md#the-operator) runs, much as in the tooling README's [By hand](https://github.com/flare-foundation/fce-tooling#by-hand), which sets up the same stack for a test machine.
+A production machine runs the extension's image on a Google Cloud [Confidential Space](https://cloud.google.com/confidential-computing/confidential-space/docs/confidential-space-overview) VM, fcc-node with the image's `MODE=0`, and Confidential Space attests the image's hash.
+fcc-proxy, Redis and an indexer run outside the TEE, on hosts the [operator](assumptions.md#the-operator) runs, much as in the tooling README's [By hand](https://github.com/flare-foundation/fce-tooling#by-hand), which sets up the same stack for a test machine.
 [Architecture](architecture.md) shows how the pieces fit.
 
 ## 1. Allow the image
@@ -29,24 +29,25 @@ docker push "$IMAGE"
 The machine's `INITIAL_OWNER` registers it, so it must be an allowed machine owner of the extension.
 The deployer is; the extension owner allows others with FlareTeeManager's `addAllowedTeeMachineOwners(extensionId, owners)`.
 
-## 3. Run tee-proxy, Redis and an indexer
+## 3. Run fcc-proxy, Redis and an indexer
 
 As in [By hand](https://github.com/flare-foundation/fce-tooling#by-hand), with these differences:
 
-- `[chain] source = "indexer"`, with the `[db]` of a flare-system-c-chain-indexer you run or trust: on a fresh start tee-proxy hands tee-node its first signing policy and the voters' keys unverified, so they are only as trustworthy as their source.
-- No `node` or `tunnel` service: tee-node runs on the VM, and the machine's URL must last, since a new one needs `updateTeeMachineSettings`.
-- tee-proxy's external port, 6662, behind public HTTPS that doesn't redirect: data providers reach the machine at its registered URL, their relays and verifiers refuse private addresses, and the verifiers follow no redirects.
-  tee-proxy speaks plain HTTP, so TLS ends in front of it.
+- `[chain] source = "indexer"`, with the `[db]` of a flare-system-c-chain-indexer you run or trust: on a fresh start fcc-proxy hands fcc-node its first signing policy and the voters' keys unverified, so they are only as trustworthy as their source.
+- No `node` or `tunnel` service: fcc-node runs on the VM, and the machine's URL must last, since a new one needs `updateTeeMachineSettings`.
+- fcc-proxy's external port, 6662, behind public HTTPS that doesn't redirect: data providers reach the machine at its registered URL, their relays and verifiers refuse private addresses, and the verifiers follow no redirects.
+  fcc-proxy speaks plain HTTP, so TLS ends in front of it.
 - Its internal port, 6661, published only on the private address the VM reaches: it has no authentication.
-- Redis keeping its data: By hand's keeps nothing across a restart, while results stay readable for 14 days by default; tee-proxy's `[gcs]` keeps results in a Cloud Storage bucket instead.
-- `PRIVATE_KEY`, a key made for this tee-proxy alone and never funded; its address is the proxy id the machine registers with.
+- Redis keeping its data: By hand's keeps nothing across a restart, while results stay readable for 14 days by default; fcc-proxy's `[gcs]` keeps results in a Cloud Storage bucket instead.
+- `PRIVATE_KEY`, a key made for this fcc-proxy alone and never funded; its address is the proxy id the machine registers with.
 - `[direct] enable = true` only when the extension takes [direct actions](direct-actions.md); then everyone allowed to post them shares `DIRECT_API_KEY`.
+- `[voting] restore_expiration` under one reward epoch minus 1.5 h, for wallet restores: about `4h` on Coston2, whose reward epochs last 6 h; the default `8h` suits Flare.
 
-> **TODO:** whether to turn on tee-proxy's `[attestation]`.
-> Off, tee-proxy trusts whichever TEE answers it first; on, with `expected_code_hashes`, it checks the TEE's attestation token.
+> **TODO:** whether to turn on fcc-proxy's `[attestation]`.
+> Off, fcc-proxy trusts whichever TEE answers it first; on, with `expected_code_hashes`, it checks the TEE's attestation token.
 > The `expected_platforms` names its example gives match no token.
 
-> **TODO:** whether a production machine needs tee-proxy's `machine_path_manager` and `[governance]`, which `fce` leaves unset.
+> **TODO:** whether a production machine needs fcc-proxy's `machine_path_manager` and `[governance]`, which `fce` leaves unset.
 > They deliver the governance's machine path lists, which authorize wallets' direct backups.
 
 ## 4. Launch the VM
@@ -57,13 +58,13 @@ Its metadata:
 - `tee-image-reference`: the pushed image, by the digest `docker push` printed.
   That digest is the manifest's; the hash the machine attests is still the config digest `make image` printed.
 - `tee-env-<NAME>` for each variable the launch-policy label in the extension's `Dockerfile` lists: `PROXY_URL`, `INITIAL_OWNER`, `EXTENSION_ID`, `CHAIN_ID`, the governance, and the extension's own; `LOG_LEVEL` is optional, `DEBUG` when unset.
-  `PROXY_URL` is tee-proxy's internal API as the VM reaches it, such as `http://<host>:6661`.
+  `PROXY_URL` is fcc-proxy's internal API as the VM reaches it, such as `http://<host>:6661`.
   The governance is `GOVERNANCE_SIGNERS` and `GOVERNANCE_THRESHOLD`, as registered on chain, and for a Safe also `GOVERNANCE_SAFE` and `GOVERNANCE_TEE_MANAGER`.
-  Set every one that applies: tee-node's [port 5500](architecture.md#ports) takes any left unset from whoever reaches it first.
+  Set every one that applies: fcc-node's [port 5500](architecture.md#ports) takes any left unset from whoever reaches it first.
 - `tee-restart-policy`: `Never`, the default.
   A restart reboots the VM, and the next boot is a new machine anyway, with a new key and empty state, to be registered anew ([a TEE lives once](assumptions.md#a-tee-lives-once)).
 
-Close ports 5500 and 6661 to everyone who doesn't need them: whoever reaches 5500 can re-point tee-node at another proxy, at any time, and 6661 has no authentication.
+Close ports 5500 and 6661 to everyone who doesn't need them: whoever reaches 5500 can re-point fcc-node at another proxy, at any time, and 6661 has no authentication.
 A VPC's internal rules, such as the default network's `default-allow-internal`, open both to every other VM in it.
 
 Only AMD SEV machines on N2D live-migrate through Google's host maintenance, when set to migrate; Intel TDX machines end at every host maintenance, and come back as new machines.
@@ -77,13 +78,13 @@ Only AMD SEV machines on N2D live-migrate through Google's host maintenance, whe
 curl -s "$PROXY/info" | jq .machineData
 ```
 
-- `codeHash` is the hash `fce add-version` allowed, never tee-node's test hash `0x194844cf…`, and never compared with the registry's digest.
+- `codeHash` is the hash `fce add-version` allowed, never fcc-node's test hash `0x194844cf…`, and never compared with the registry's digest.
 - `platform` is `GCP_AMD_SEV` or `GCP_INTEL_TDX`, as UTF-8 padded to 32 bytes.
 - `extensionId`, `initialOwner` and `governanceHash` match the extension, the owner and the governance on chain.
 
 ## 6. Take it to production
 
-From the initial owner, the first four steps the tooling README's [By hand](https://github.com/flare-foundation/fce-tooling#by-hand) lists: `register`, the attestation, the availability check and `toProduction`, with tee-proxy's public URL as the machine's URL.
+From the initial owner, the first four steps the tooling README's [By hand](https://github.com/flare-foundation/fce-tooling#by-hand) lists: `register`, the attestation, the availability check and `toProduction`, with fcc-proxy's public URL as the machine's URL.
 `updateTeeMachineSettings(teeId, proxyId, url)` changes the proxy or the URL later.
 
 ## 7. Keep it in production
