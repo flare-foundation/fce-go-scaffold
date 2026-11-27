@@ -27,7 +27,7 @@ var (
 const bidTag = "AUCTION_BID_V1"
 
 // resultTag opens every result the TEE signs, the contract's RESULT_TAG: it
-// keeps the signature from meaning anything else, such as one of tee-node's own.
+// keeps the signature from meaning anything else, such as one of fcc-node's own.
 var resultTag = func() (h common.Hash) {
 	copy(h[:], "AUCTION_RESULT_V1")
 	return h

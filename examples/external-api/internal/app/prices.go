@@ -27,8 +27,8 @@ type prices struct {
 	signer  Signer
 
 	mu sync.Mutex
-	// the instructions answered since boot: tee-node doesn't remember them, so the
-	// operator could deliver one again, fetch anew, and submit the price it likes.
+	// the instructions answered since boot, as fcc-node accepts each once: the
+	// operator can't have one fetched anew and submit the price it likes.
 	// Each holds 32 bytes until a reboot, which gives the TEE a new id.
 	answered map[common.Hash]bool
 }

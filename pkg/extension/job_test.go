@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/go-flare-common/pkg/logger"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/instruction"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/op"
-	"github.com/flare-foundation/tee-node/pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -293,7 +293,7 @@ func TestPostAfterFinish(t *testing.T) {
 
 func TestResultSize(t *testing.T) {
 	t.Parallel()
-	big := bytes.Repeat([]byte("x"), 1000) // hex doubles it past the 1000-byte limit
+	big := bytes.Repeat([]byte("x"), 1000) // past the 1000-byte limit with the envelope
 
 	t.Run("immediate", func(t *testing.T) {
 		t.Parallel()
@@ -337,15 +337,17 @@ func TestResultSize(t *testing.T) {
 	})
 }
 
-// The size check matches the body the node posts, byte for byte.
+// The size check matches the body the node posts, byte for byte: nil, empty, and every base64 padding.
 func TestResultSizeExact(t *testing.T) {
 	t.Parallel()
-	r := types.ActionResult{ID: testID, Status: statusOK, Log: "error: \"quoted\"\n<tag>", Version: resultVersion, Data: []byte("data")}
-	b, err := json.Marshal(types.ActionResponse{Result: r, Signature: make([]byte, crypto.SignatureLength)})
-	require.NoError(t, err)
+	for _, data := range [][]byte{nil, {}, []byte("d"), []byte("da"), []byte("dat"), []byte("data")} {
+		r := types.ActionResult{ID: testID, Status: statusOK, Log: "error: \"quoted\"\n<tag>", Version: resultVersion, Data: data}
+		b, err := json.Marshal(types.ActionResponse{Result: r, Signature: make([]byte, crypto.SignatureLength)})
+		require.NoError(t, err)
 
-	assert.False(t, newJobServer(t, nil, WithMaxResultSize(len(b))).tooLarge(&r))
-	assert.True(t, newJobServer(t, nil, WithMaxResultSize(len(b)-1)).tooLarge(&r))
+		assert.False(t, newJobServer(t, nil, WithMaxResultSize(len(b))).tooLarge(&r), "%q", data)
+		assert.True(t, newJobServer(t, nil, WithMaxResultSize(len(b)-1)).tooLarge(&r), "%q", data)
+	}
 }
 
 func TestPostWindowDropsAndLogs(t *testing.T) {
@@ -401,7 +403,7 @@ func TestShutdownStopsPosts(t *testing.T) {
 	}
 }
 
-// WithSignPort wires the real sign-port client; the fake decodes as strictly as tee-node.
+// WithSignPort wires the real sign-port client; the fake decodes as strictly as fcc-node.
 func TestWithSignPort(t *testing.T) {
 	t.Parallel()
 	posted := make(chan types.ActionResult, 2)

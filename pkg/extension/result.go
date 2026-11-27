@@ -4,20 +4,20 @@ import (
 	"errors"
 
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/flare-foundation/tee-node/pkg/types"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 )
 
-// resultVersion is tee-node's result encoding version (settings.EncodingVersion), not the extension's.
+// resultVersion is fcc-node's result encoding version (settings.EncodingVersion), not the extension's.
 const resultVersion = "1.0.0"
 
 // The proxy keeps 0 and 1 as final; it replaces 2 and up only by a higher
-// status or a final one. tee-node posts 3 when the extension misses its deadline.
+// status or a final one. fcc-node posts 3 when the extension misses its deadline.
 const (
 	statusFailed  = 0
 	statusOK      = 1
 	statusPending = 2
 	firstPartial  = 4
-	lastPartial   = 255
+	lastPartial   = 254 // fcc-proxy drops a 255 posted after any result
 )
 
 var (
@@ -38,7 +38,7 @@ var (
 	errDeadline          = errors.New("deadline exceeded")
 	errPanic             = errors.New("internal error")
 	errNoSignPort        = errors.New("long-running mode needs the sign port")
-	errNoStatusLeft      = errors.New("no status left for a partial; 255 is the last")
+	errNoStatusLeft      = errors.New("no status left for a partial; 254 is the last")
 	errJobDone           = errors.New("job already finished")
 )
 

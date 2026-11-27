@@ -20,15 +20,15 @@ Start in `template/internal/app`: the op constants, the handlers and their tests
 A fork changes the template: its ops, handlers and state, its tests and fixtures, its README, and the lines its Dockerfile marks `# per extension:`.
 After changing a fixture, run `go test ./template/internal/app -update`.
 Its contract is in `template/contracts`, a Foundry project: the entrypoint contract, its scripts and its tests.
-`examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving again or out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, or `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names.
+`examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, or `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names.
 
 ## Shared parts
 
 Unless the task is to change the scaffold itself, leave these untouched:
 
 - `pkg/`: the Go library every extension uses.
-  - `pkg/extension` serves the extension's API to tee-node: a handler per op pair, answering at once or through a background job.
-  - `pkg/node` calls tee-node's sign port, to sign or decrypt with the TEE key, or with a wallet key the TEE holds.
+  - `pkg/extension` serves the extension's API to fcc-node: a handler per op pair, answering at once or through a background job.
+  - `pkg/node` calls fcc-node's sign port, to sign or decrypt with the TEE key, or with a wallet key the TEE holds.
   - `pkg/payload` decodes the extension's own payloads strictly: ABI only in its canonical encoding, JSON without unknown fields.
 - `sol/`: `ExtensionBase.sol`, the base of every extension's entrypoint contract, with its tests and the mock FlareTeeManager extensions test against.
 - `conformance/`: the format of each extension's conformance fixtures, which `fce`, the tooling repo's CLI, checks the extension against.

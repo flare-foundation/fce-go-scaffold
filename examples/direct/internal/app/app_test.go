@@ -15,10 +15,10 @@ import (
 	"github.com/ethereum/go-ethereum/common/hexutil"
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/ethereum/go-ethereum/crypto/ecies"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/fce-go-scaffold/internal/fakenode"
 	"github.com/flare-foundation/fce-go-scaffold/pkg/node"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/instruction"
-	"github.com/flare-foundation/tee-node/pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -140,7 +140,7 @@ func TestSetAdmin(t *testing.T) {
 	_, err = call(append(payload, 0))
 	require.EqualError(t, err, "invalid payload")
 
-	// nonces may skip; an old one, delivered again or late, is refused
+	// nonces may skip; an old one, repeated or late, is refused
 	_, err = call(setAdminPayload(t, 3, other))
 	require.NoError(t, err)
 	for _, msg := range [][]byte{payload, setAdminPayload(t, 2, admin), setAdminPayload(t, 3, admin), setAdminPayload(t, 0, admin)} {

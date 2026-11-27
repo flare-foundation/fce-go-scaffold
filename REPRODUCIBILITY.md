@@ -31,8 +31,8 @@ Builds are tested on Linux hosts on amd64; other hosts build that image through 
 |---|---|
 | the Dockerfile | `<extension>/Dockerfile` |
 | the files the Dockerfile copies | `go.mod`, `go.sum`, `pkg/`, `launcher/`, and the extension's own packages |
-| tee-node | the version `go.mod` requires |
-| the base images, and with the `golang` image the C toolchain tee-node is built with | their digests in the Dockerfile |
+| fcc-node | the version `go.mod` requires |
+| the base images, and with the `golang` image the C toolchain fcc-node is built with | their digests in the Dockerfile |
 | BuildKit | its digest in the `Makefile` |
 | the build time written into the image | `SOURCE_DATE_EPOCH` in the Dockerfile |
 
@@ -43,7 +43,7 @@ Every extension shares the root `go.mod`, so a dependency bump for one changes e
 
 The Dockerfile sets it to a fixed time, not the commit's.
 Every file in the image and the config's `created` field carry it, so the same code gives the same hash whatever the commit.
-tee-node's own image uses the commit time instead, so identical code at two commits gets two hashes.
+fcc-node's own image uses the commit time instead, so identical code at two commits gets two hashes.
 Raising it changes every hash, so it is reviewed like a release.
 
 ### Build with make image
@@ -65,7 +65,7 @@ A plain `docker build` gives another hash, even with the build arg.
 | a `# syntax=` line not pinned by digest | it swaps the Dockerfile frontend, and the build can change with it |
 | a base image by tag, not digest | the build changes when the tag moves |
 | a `COPY` from the repository without `--chmod` | file modes follow each checkout's umask |
-| a `replace` of tee-node in `go.mod` | the image build fails: the image runs only the version `go.mod` requires |
+| a `replace` of fcc-node in `go.mod` | the image build fails: the image runs only the version `go.mod` requires |
 | a comment or blank line that moves code in the extension, `pkg/` or `launcher/` | it changes the hash: Go records line numbers in the binary |
 
 `fce image-check` reports the first three, and `fce repro` checks a build end to end.

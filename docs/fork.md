@@ -96,5 +96,5 @@ fce conformance ./template
 - A conflict in a shared part means a local edit there: take upstream's side, and propose the edit upstream.
 - If the merge changes `fce-version`, install an `fce` it names.
 - A merge that reaches the image changes its hash: run `fce repro` and `fce image-check` again, and register the new image as a new TEE version.
-  [REPRODUCIBILITY.md](../REPRODUCIBILITY.md#what-the-hash-depends-on) lists what reaches it; a tee-node bump in `go.mod` always does.
+  [REPRODUCIBILITY.md](../REPRODUCIBILITY.md#what-the-hash-depends-on) lists what reaches it; an fcc-node bump in `go.mod` always does.
   Then disable the old one, `fce disable-version -hash <old code hash>`: until then its machines stay in production, and operators can start new ones; disabling pauses them, for good.

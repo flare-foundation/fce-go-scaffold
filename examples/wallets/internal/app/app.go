@@ -35,7 +35,7 @@ type Keys interface {
 }
 
 // wallets keeps no state: the chain numbers the transactions, and signing is
-// deterministic, so an instruction arriving again signs the same bytes.
+// deterministic, so the same request signs the same bytes.
 type wallets struct {
 	keys Keys
 }

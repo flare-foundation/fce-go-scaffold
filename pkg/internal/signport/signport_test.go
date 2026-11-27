@@ -15,13 +15,13 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/flare-foundation/tee-node/pkg/types"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // resultSink serves POST /result, answering the scripted statuses in turn,
-// then 200; it decodes as strictly as tee-node v0.0.30.
+// then 200; it decodes as strictly as fcc-node v0.1.0.
 type resultSink struct {
 	mu     sync.Mutex
 	script []int

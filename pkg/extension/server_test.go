@@ -13,15 +13,15 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/flare-foundation/fcc-node/pkg/types"
 	"github.com/flare-foundation/go-flare-common/pkg/logger"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/instruction"
 	"github.com/flare-foundation/go-flare-common/pkg/tee/op"
-	"github.com/flare-foundation/tee-node/pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// Every field present, empty bytes as "0x", hashes full width.
+// Every field present, empty bytes as "0x", data base64, hashes full width.
 func TestActionResultGolden(t *testing.T) {
 	t.Parallel()
 	s := newTestServer(t)
@@ -38,7 +38,7 @@ func TestActionResultGolden(t *testing.T) {
 		"opCommand": "0x4543484f00000000000000000000000000000000000000000000000000000000",
 		"additionalResultStatus": "0x",
 		"version": "1.0.0",
-		"data": "0x6869"
+		"data": "aGk="
 	}`, rec.Body.String())
 }
 
@@ -63,6 +63,8 @@ func TestActionResults(t *testing.T) {
 	})
 
 	payload := []byte("payload")
+	echo, err := json.Marshal(instruction.DataFixed{OPType: testType.Hash(), OPCommand: testCommand.Hash(), OriginalMessage: payload})
+	require.NoError(t, err)
 	tests := []struct {
 		name   string
 		body   []byte
@@ -73,6 +75,7 @@ func TestActionResults(t *testing.T) {
 		opType op.Type // echoed; empty when the message wasn't decoded
 	}{
 		{"instruction", instructionAction(t, testType, testCommand, payload), types.Threshold, statusOK, "ok", payload, testType},
+		{"message after whitespace", rawAction(t, types.Instruction, types.Threshold, append([]byte(" \t\r\n"), echo...)), types.Threshold, statusOK, "ok", payload, testType},
 		{"direct", directAction(t, testType, testDirectCommand, payload), types.Submit, statusOK, "ok", payload, testType},
 		{"instruction for a direct pair", instructionAction(t, testType, testDirectCommand, payload), types.Threshold, statusFailed, "error: no handler for this op", nil, testType},
 		{"direct for an instruction pair", directAction(t, testType, testCommand, payload), types.Submit, statusFailed, "error: no handler for this op", nil, testType},
@@ -84,8 +87,13 @@ func TestActionResults(t *testing.T) {
 		{"instruction end phase", rawAction(t, types.Instruction, types.End, []byte(`{}`)), types.End, statusFailed, "error: unsupported action type or submission tag", nil, ""},
 		{"direct with threshold tag", rawAction(t, types.Direct, types.Threshold, []byte(`{}`)), types.Threshold, statusFailed, "error: unsupported action type or submission tag", nil, ""},
 		{"unknown action type", rawAction(t, "other", types.Submit, []byte(`{}`)), types.Submit, statusFailed, "error: unsupported action type or submission tag", nil, ""},
-		{"invalid message", rawAction(t, types.Instruction, types.Threshold, []byte("not json")), types.Threshold, statusFailed, "error: invalid message", nil, ""},
-		{"instruction message too large", rawAction(t, types.Instruction, types.Threshold, bytes.Repeat([]byte(" "), MaxInstructionMessageSize+1)), types.Threshold, statusFailed, "error: message too large", nil, ""},
+		{"message of the wrong shape", rawAction(t, types.Instruction, types.Threshold, []byte(`{"opType":1}`)), types.Threshold, statusFailed, "error: invalid message", nil, ""},
+		{"null message", rawAction(t, types.Instruction, types.Threshold, []byte("null")), types.Threshold, statusFailed, "error: invalid message", nil, ""},
+		{"array message", rawAction(t, types.Direct, types.Submit, []byte("[]")), types.Submit, statusFailed, "error: invalid message", nil, ""},
+		{"string message", rawAction(t, types.Instruction, types.Threshold, []byte(`"{}"`)), types.Threshold, statusFailed, "error: invalid message", nil, ""},
+		{"number message", rawAction(t, types.Direct, types.Submit, []byte("1")), types.Submit, statusFailed, "error: invalid message", nil, ""},
+		{"instruction message too large", rawAction(t, types.Instruction, types.Threshold, objectOfSize(MaxInstructionMessageSize+1)), types.Threshold, statusFailed, "error: message too large", nil, ""},
+		{"instruction message at the limit", rawAction(t, types.Instruction, types.Threshold, objectOfSize(MaxInstructionMessageSize)), types.Threshold, statusFailed, "error: no handler for this op", nil, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -145,7 +153,7 @@ func TestDirectTags(t *testing.T) {
 	}
 }
 
-// withField adds a field the library doesn't know, as a newer tee-node might.
+// withField adds a field the library doesn't know, as a newer fcc-node might.
 func withField(t *testing.T, obj []byte) []byte {
 	t.Helper()
 	var m map[string]json.RawMessage
@@ -206,7 +214,7 @@ func TestActionDeadline(t *testing.T) {
 	assert.Empty(t, res.Data)
 }
 
-// A replaced default would otherwise get the system pairs tee-node forwards.
+// A replaced default would otherwise get the system pairs fcc-node forwards.
 func TestSystemOpsNeverReachHandlers(t *testing.T) {
 	t.Parallel()
 	s := newTestServer(t)
@@ -229,7 +237,7 @@ func TestSystemOpsNeverReachHandlers(t *testing.T) {
 func TestNotAnAction(t *testing.T) {
 	t.Parallel()
 	s := newTestServer(t)
-	zeroID := []byte(`{"data":{"id":"0x0000000000000000000000000000000000000000000000000000000000000000","type":"direct","submissionTag":"submit","message":"0x"}}`)
+	zeroID := []byte(`{"data":{"id":"0x0000000000000000000000000000000000000000000000000000000000000000","type":"direct","submissionTag":"submit","message":{}}}`)
 	tests := []struct {
 		name string
 		body []byte
@@ -237,6 +245,7 @@ func TestNotAnAction(t *testing.T) {
 		{"invalid json", []byte("{")},
 		{"null", []byte("null")},
 		{"zero id", zeroID},
+		{"message not json", rawAction(t, types.Instruction, types.Threshold, []byte("not json"))},
 		{"body too large", bytes.Repeat([]byte(" "), MaxBodySize+1)},
 	}
 	for _, tt := range tests {

@@ -7,7 +7,7 @@ import (
 	"strconv"
 )
 
-// Parsing, defaults and checks mirror tee-node v0.0.30 (internal/settings); re-check them on every tee-node bump.
+// Parsing, defaults and checks mirror fcc-node v0.1.0 (internal/settings); re-check them on every fcc-node bump.
 const (
 	extensionPortVar = "EXTENSION_PORT"
 	signPortVar      = "SIGN_PORT"
@@ -15,10 +15,10 @@ const (
 
 	defaultExtensionPort = 8889
 	defaultSignPort      = 8888
-	// tee-node's config port is fixed; neither port may take it
+	// fcc-node's config port is fixed; neither port may take it
 	configPort = 5500
 
-	// go-flare-common's default; tee-node's is FATAL
+	// go-flare-common's default; fcc-node's is FATAL
 	defaultLogLevel = "DEBUG"
 )
 
@@ -30,8 +30,8 @@ type Env struct {
 }
 
 // ReadEnv reads Env from the process environment.
-// Unset or empty variables take tee-node's defaults; DEBUG for LOG_LEVEL.
-// A port set to a value tee-node rejects is an error.
+// Unset or empty variables take fcc-node's defaults; DEBUG for LOG_LEVEL.
+// A port set to a value fcc-node rejects is an error.
 func ReadEnv() (Env, error) {
 	return parseEnv(os.Getenv)
 }
@@ -54,7 +54,7 @@ func parseEnv(getenv func(string) string) (Env, error) {
 	return Env{ExtensionPort: ext, SignPort: sign, LogLevel: level}, nil
 }
 
-// portFromEnv takes no trimming and no port 0: tee-node's Atoi and range check.
+// portFromEnv takes no trimming and no port 0: fcc-node's Atoi and range check.
 func portFromEnv(getenv func(string) string, name string, fallback int) (int, error) {
 	raw := getenv(name)
 	if raw == "" {
@@ -69,7 +69,7 @@ func portFromEnv(getenv func(string) string, name string, fallback int) (int, er
 		return 0, fmt.Errorf("%s=%d is not a valid port", name, p)
 	}
 	if p == configPort {
-		return 0, fmt.Errorf("%s=%d collides with tee-node's config port", name, p)
+		return 0, fmt.Errorf("%s=%d collides with fcc-node's config port", name, p)
 	}
 	return p, nil
 }
