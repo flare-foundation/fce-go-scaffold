@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.0.2] - 2026-11-27
+
 ### Changed
 
 - **Breaking:** tee-node v0.0.30 is replaced by fcc-node v0.1.0, its renamed module, and go-flare-common is bumped to v1.6.1.

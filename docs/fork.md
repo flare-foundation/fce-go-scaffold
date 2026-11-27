@@ -93,6 +93,7 @@ make lint test
 fce conformance ./template
 ```
 
+- Read upstream's changelog for the releases the merge brings, `git show upstream/main:CHANGELOG.md`: a **Breaking** entry says what to change in your own parts.
 - A conflict in a shared part means a local edit there: take upstream's side, and propose the edit upstream.
 - If the merge changes `fce-version`, install an `fce` it names.
 - A merge that reaches the image changes its hash: run `fce repro` and `fce image-check` again, and register the new image as a new TEE version.
