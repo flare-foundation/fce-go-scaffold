@@ -64,6 +64,11 @@ So the extension's own code decides everything the TEE signs, and everything it 
 - Wallet keys go with the machine, and come back only by a restore onto another TEE.
 - Each machine has its own state: instructions go to the machines the contract picks, at random by default, and a new machine starts empty.
 - An upgrade is a new image, so a new hash: it is registered as a new TEE version, and runs on new machines, with new identities and empty state.
+- `pkg/persist` is the way around it: an extension logs its state, encrypted with a key derived from a wallet key, to an outside store, and the next TEE holding that wallet key reads it back.
+  What was written after the last checkpoint committed on chain is still lost.
+  A handover needs the writer in production and the extension not paused: freezing sends it an instruction, and a commit checks its signature through the registry.
+  Once its availability check lapses, anyone can take it out of production, and its uncommitted writes are lost; commit often.
+  The store must keep every committed record: the committed checkpoint only grows, so a lost record fails every later restore.
 
 ## Several TEEs
 
@@ -90,3 +95,5 @@ So the extension's own code decides everything the TEE signs, and everything it 
   fcc-node checks only an instruction's own cosigners, never the wallet's.
   Those are the contract's choice, so an extension signing with a wallet key checks they are the wallet's own set and threshold, as the wallets example does.
 - The sign port signs for any program inside the image: the TEE key can be used there, never taken out.
+- Assumed, not checked: no op of fcc-node or of the platform has a wallet key sign bytes that someone other than the extension picks.
+  `pkg/persist` derives its data keys from a wallet key's signatures, and relies on it.

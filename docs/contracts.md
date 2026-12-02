@@ -8,6 +8,7 @@ The wire rules between fcc-node and the extension are in [extension-contract.md]
 | Path | What | Who edits it |
 |---|---|---|
 | `sol/src/ExtensionBase.sol` | the base every entrypoint contract inherits: extension id, sending, fees, owner | nobody in a fork; fixes come from upstream |
+| `sol/src/PersistentBase.sol` | `ExtensionBase` for an extension using `pkg/persist`: the storage wallet, the store's URL, the writer and its epochs, freezing, committing checkpoints; the [capsule](../examples/capsule/README.md) and [attest](../examples/attest/README.md) examples use it | nobody in a fork |
 | `sol/test/` | the base's own tests, and `MockFlareTeeManager`, which every extension's tests use | nobody in a fork |
 | `<ext>/contracts/` | the extension's own Foundry project | the extension's author |
 | `<ext>/contracts/src/` | the entrypoint contract, `InstructionSender` in the template | |

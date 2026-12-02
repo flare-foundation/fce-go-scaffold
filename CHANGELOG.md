@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `pkg/persist` keeps an extension's state beyond the TEE: every operation is logged, encrypted with a key derived from a wallet key, to an outside store over https, and the next TEE holding that key reads it back up to the last checkpoint committed on chain.
+  A newer activation supersedes a restore, a failed restore leaves the TEE inactive with its state emptied, and once the contract moves to a newer epoch the TEE writes no more in its own.
+- `sol/src/PersistentBase.sol`, the entrypoint contract's base for it: the storage wallet, the store's URL, the writer and its epochs, freezing, and committing checkpoints; writes revert while frozen, and the storage key must exist.
+- The capsule example: time capsules in SQLite, through `pkg/persist`; a seal's plaintext names the chain and the contract, and anyone may send a lost seal again.
+- The attest example: private attestations through `pkg/persist`, issued by direct actions signed for the epoch and naming their issuer, answered for the contract once committed, with the position each answer was read at.
+- The SQLite driver `modernc.org/sqlite`, pure Go, which only the capsule and attest examples link: the other images keep their hashes.
+
 ## [v0.0.2] - 2026-11-27
 
 ### Changed

@@ -38,6 +38,7 @@ So the authorization travels in the payload:
 Either way, sign more than the data:
 
 - the TEE's address (its `teeId`), so a payload signed for one machine is refused by every other;
+  with [`pkg/persist`](../pkg/persist), whose state outlives the machine, the chain id, the contract and the epoch instead, as the [attest example](../examples/attest/README.md#issue-and-revoke) does, with a counter kept in the logged state: a handover drops uncommitted writes, counters with them, and the epoch keeps a lost action from replaying on the next writer;
 - the op pair, so a signature for one op can't authorize another.
 
 Where several keys must sign, count distinct signers and accept only low-s signatures, and never use a signature's bytes as an identifier: a signature has a second valid form.

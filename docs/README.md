@@ -17,4 +17,4 @@ In reading order:
 | [Forking](fork.md) | what a fork changes and what it leaves, the optional renames, and merging upstream |
 | [Extension contract](extension-contract.md) | the wire rules between fcc-node and an extension, in any language, and the conformance fixtures |
 
-Outside `docs/`: [REPRODUCIBILITY.md](../REPRODUCIBILITY.md) on the image's hash, the [template](../template/README.md), and the examples: [direct](../examples/direct/README.md), [external-api](../examples/external-api/README.md) and [wallets](../examples/wallets/README.md).
+Outside `docs/`: [REPRODUCIBILITY.md](../REPRODUCIBILITY.md) on the image's hash, the [template](../template/README.md), and the examples: [direct](../examples/direct/README.md), [external-api](../examples/external-api/README.md), [wallets](../examples/wallets/README.md), [capsule](../examples/capsule/README.md) and [attest](../examples/attest/README.md).

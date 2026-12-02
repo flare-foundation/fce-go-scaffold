@@ -150,6 +150,7 @@ s.RegisterStateFunc(func(ctx context.Context) (common.Hash, []byte, error) {
   At each availability check the verifier decides whether the machine may stay in production; a machine whose state it refuses can be suspended by anyone.
   The [direct example](../examples/direct/README.md) reports the admin its contract set, and the contract, as the verifier, checks it.
 - State lives in memory: a restart wipes it, and each machine has its own.
+  [`pkg/persist`](../pkg/persist) keeps it beyond the TEE, as the [capsule example](../examples/capsule/README.md) shows: a log of its operations, encrypted to an outside store, which the next TEE reads back.
 - The state function has the same deadline as a handler, and the response is capped at 10 MiB.
 
 ## 6. The TEE key and wallet keys

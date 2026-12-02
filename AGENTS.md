@@ -10,7 +10,7 @@ Developers fork the scaffold to build a Flare Confidential Compute extension.
 The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions; [docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> So far the Go library, the template with its contract and Dockerfile, three examples (`examples/direct`, `examples/external-api`, `examples/wallets`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, and sends it instructions and direct actions; setting up wallets comes later.
+> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, and sends it instructions and direct actions; setting up wallets comes later.
 
 ## Building an extension
 
@@ -20,7 +20,7 @@ Start in `template/internal/app`: the op constants, the handlers and their tests
 A fork changes the template: its ops, handlers and state, its tests and fixtures, its README, and the lines its Dockerfile marks `# per extension:`.
 After changing a fixture, run `go test ./template/internal/app -update`.
 Its contract is in `template/contracts`, a Foundry project: the entrypoint contract, its scripts and its tests.
-`examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, or `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names.
+`examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names, or `examples/capsule` for state that outlives the TEE: SQLite in memory, logged encrypted to an outside store with `pkg/persist`, and read back by the next TEE, or `examples/attest` for direct actions into that log and answers a contract takes once they rest on committed state.
 
 ## Shared parts
 
@@ -30,7 +30,8 @@ Unless the task is to change the scaffold itself, leave these untouched:
   - `pkg/extension` serves the extension's API to fcc-node: a handler per op pair, answering at once or through a background job.
   - `pkg/node` calls fcc-node's sign port, to sign or decrypt with the TEE key, or with a wallet key the TEE holds.
   - `pkg/payload` decodes the extension's own payloads strictly: ABI only in its canonical encoding, JSON without unknown fields.
-- `sol/`: `ExtensionBase.sol`, the base of every extension's entrypoint contract, with its tests and the mock FlareTeeManager extensions test against.
+  - `pkg/persist` keeps an extension's state beyond the TEE: a log of its operations, encrypted with a key derived from a wallet key, in an outside store.
+- `sol/`: `ExtensionBase.sol`, the base of every extension's entrypoint contract, and `PersistentBase.sol`, its extension for `pkg/persist`, with their tests and the mock FlareTeeManager extensions test against.
 - `conformance/`: the format of each extension's conformance fixtures, which `fce`, the tooling repo's CLI, checks the extension against.
 - `internal/`: test helpers: a fake sign port, and the check that keeps an extension's conformance fixtures current.
 - `docs/`: the docs every extension shares.
