@@ -80,6 +80,16 @@ include:
       <<: *reproducible_image_inputs
       job_name_suffix: "-wallets"
       dockerfile_path: "examples/wallets/Dockerfile"
+  - component: gitlab.com/flarenetwork/ci-components-private/test-reproducible-image@2
+    inputs:
+      <<: *reproducible_image_inputs
+      job_name_suffix: "-capsule"
+      dockerfile_path: "examples/capsule/Dockerfile"
+  - component: gitlab.com/flarenetwork/ci-components-private/test-reproducible-image@2
+    inputs:
+      <<: *reproducible_image_inputs
+      job_name_suffix: "-attest"
+      dockerfile_path: "examples/attest/Dockerfile"
 
 .make:
   stage: test
