@@ -1,0 +1,19 @@
+{
+  "description": "takes the owner's first setIssuer, then refuses to log it: the epoch is frozen",
+  "channel": "instruction",
+  "opType": "ATTEST",
+  "opCommand": "SET_ISSUER",
+  "message": "0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000004745f1b44e1cc140a999f43cf90c081b4d1fb34d0000000000000000000000000000000000000000000000000000000000000001",
+  "result": {
+    "status": 2,
+    "log": "pending",
+    "data": "0x"
+  },
+  "posts": [
+    {
+      "status": 0,
+      "log": "error: frozen",
+      "data": "0x"
+    }
+  ]
+}
