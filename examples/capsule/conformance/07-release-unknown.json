@@ -1,0 +1,12 @@
+{
+  "description": "refuses to release a capsule never sealed",
+  "channel": "instruction",
+  "opType": "CAPSULE",
+  "opCommand": "RELEASE",
+  "message": "0x0000000000000000000000000000000000000000000000000000000000000001",
+  "result": {
+    "status": 0,
+    "log": "error: no such capsule",
+    "data": "0x"
+  }
+}

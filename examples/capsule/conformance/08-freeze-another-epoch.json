@@ -1,0 +1,12 @@
+{
+  "description": "refuses to freeze an epoch other than the current",
+  "channel": "instruction",
+  "opType": "PERSIST",
+  "opCommand": "FREEZE",
+  "message": "0x0000000000000000000000000000000000000000000000000000000000000002",
+  "result": {
+    "status": 0,
+    "log": "error: not the current epoch",
+    "data": "0x"
+  }
+}
