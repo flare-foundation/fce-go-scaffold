@@ -13,10 +13,11 @@
 # FCC extension scaffold
 
 The starting point for building a Flare Confidential Compute (FCC) extension: an application that runs in a TEE beside fcc-node, reached through its own contract on chain, or through direct actions.
-The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions; [docs/production.md](docs/production.md) drafts running a machine in production.
+The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions, for development and testing, not for operating one in production: there a Safe or a contract holds the extension's roles, as [docs/owners.md](docs/owners.md) describes.
+[docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> The library, the template, three examples, the shared contract base, the reproducible image and the docs are in place, and the tooling repo deploys and registers extensions on a chain, runs test machines of them and sends them instructions and direct actions; setting up wallets with it comes later.
+> The library, the template, five examples, the owners contracts, the shared contract base, the reproducible image and the docs are in place, and the tooling repo deploys and registers extensions on a chain, runs test machines of them and sends them instructions and direct actions; setting up wallets with it comes later.
 
 ## What it gives you
 
@@ -41,8 +42,9 @@ The [glossary](docs/glossary.md) defines the terms the docs use.
   - `pkg/persist` keeps an extension's state beyond the TEE: a log of its operations, encrypted with a key derived from a wallet key, in an outside store.
 - `template/`: the minimal extension a fork turns into its own; see its [README](template/README.md).
 - `examples/`: small extensions, laid out as the template, most showing more than one concept: [`direct`](examples/direct/README.md) provisions secrets through direct actions: authorized, safe to replay, encrypted to the TEE; runs hidden auctions, with bids encrypted to the TEE through its contract and the winner signed for it; and reports its admin as state, which its contract checks; [`external-api`](examples/external-api/README.md) fetches a price from three APIs over TLS, past fcc-node's 2 s, with partial results, and signs it for its contract to check; [`wallets`](examples/wallets/README.md) signs EVM transactions with a wallet key fcc-node keeps in the TEE, for a signer the wallet's project owner names, numbered by its contract; [`capsule`](examples/capsule/README.md) keeps time capsules that outlive the TEE, in SQLite, logged encrypted to an outside store and read back by the next TEE, and released by its contract once their owners stop checking in; [`attest`](examples/attest/README.md) keeps private attestations the same way, issued through encrypted direct actions, and answers yes or no, signed, for its contract to take once the answer rests on committed state.
+  [`owners`](examples/owners/README.md) is no extension: contracts and scripts that hand an extension's roles to a Safe or a contract, as [docs/owners.md](docs/owners.md) explains.
 - `sol/`: the shared Solidity base every extension's entrypoint contract inherits, and `PersistentBase`, its extension for `pkg/persist`, with their tests and the mock FlareTeeManager extensions test against.
-- `docs/`: [the docs](docs/README.md): architecture, assumptions, rules, the Go and contract guides, direct actions, testing, a draft on production, forking, the extension contract, and a [glossary](docs/glossary.md).
+- `docs/`: [the docs](docs/README.md): architecture, assumptions, rules, the Go and contract guides, direct actions, testing, owners, a draft on production, forking, the extension contract, and a [glossary](docs/glossary.md).
 - `conformance/`: the format of each extension's conformance fixtures, which `fce`, the tooling repo's CLI, checks the extension against.
 - `internal/`: test helpers: a fake sign port, and the check that keeps an extension's conformance fixtures current.
 - `launcher/`: the language-agnostic PID 1 of the image; its own stdlib-only module.
@@ -73,6 +75,7 @@ Forks leave the shared parts untouched: everything above but `template/` and `ex
 
 - `make lint`: golangci-lint (pinned in the Makefile), every module's `go.mod` must be tidy, and forge fmt and forge lint for `sol/` and every extension's contracts.
 - `make test`: go test, every module, with cgo off, then on with the race detector; then forge test for `sol/` and every extension's contracts.
+- `make test-fork`: forge test again, with the fork tests `make test` skips (`examples/owners`), on a fork of Coston2 or `FCE_FORK_URL`.
 - `make tidy`: go mod tidy, every module.
 - `make image`: build each extension's image as attested, load it as `fce/<dir>`, and print its config digest.
 - `make repro`: build each image twice without cache; the config digests must match.

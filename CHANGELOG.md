@@ -10,6 +10,9 @@
 - The capsule example: time capsules in SQLite, through `pkg/persist`; a seal's plaintext names the chain and the contract, and anyone may send a lost seal again.
 - The attest example: private attestations through `pkg/persist`, issued by direct actions signed for the epoch and naming their issuer, answered for the contract once committed, with the position each answer was read at.
 - The SQLite driver `modernc.org/sqlite`, pure Go, which only the capsule and attest examples link: the other images keep their hashes.
+- `docs/owners.md`: who holds an extension's roles, and handing them to a Safe or a contract before production, with what a custom extension-owner contract must support.
+- `examples/owners`, contracts only: scripts that hand the extension, its contract and wallet projects to a Safe with on-chain approvals, or cancel a handover with the zero address, the Safe sending a value for calls that charge a fee; and `WalletProjectOwner`, a contract that owns a wallet project for creators its owner allows, with a backup manager its owner names for restores, and pausers, pausing and key deletion for an emergency; its ownership can't be renounced.
+- `make test-fork`: the forge tests on a fork of Coston2, or of `FCE_FORK_URL`; `make test` skips the fork tests, even when `FCE_FORK_URL` is set.
 
 ## [v0.0.2] - 2026-11-27
 

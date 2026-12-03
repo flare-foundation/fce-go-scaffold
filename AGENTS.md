@@ -7,10 +7,11 @@ Humans start at [README.md](README.md).
 
 The FCC extension scaffold, or a fork of it.
 Developers fork the scaffold to build a Flare Confidential Compute extension.
-The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions; [docs/production.md](docs/production.md) drafts running a machine in production.
+The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions, for development and testing, not for operating one in production: there a Safe or a contract holds the extension's roles, as [docs/owners.md](docs/owners.md) describes.
+[docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, and sends it instructions and direct actions; setting up wallets comes later.
+> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the owners contracts (`examples/owners`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, and sends it instructions and direct actions; setting up wallets comes later.
 
 ## Building an extension
 
@@ -21,6 +22,7 @@ A fork changes the template: its ops, handlers and state, its tests and fixtures
 After changing a fixture, run `go test ./template/internal/app -update`.
 Its contract is in `template/contracts`, a Foundry project: the entrypoint contract, its scripts and its tests.
 `examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names, or `examples/capsule` for state that outlives the TEE: SQLite in memory, logged encrypted to an outside store with `pkg/persist`, and read back by the next TEE, or `examples/attest` for direct actions into that log and answers a contract takes once they rest on committed state.
+`examples/owners` is no extension: contracts and scripts that hand an extension's roles to a Safe or a contract; [docs/owners.md](docs/owners.md) explains them.
 
 ## Shared parts
 
@@ -49,6 +51,7 @@ If a fork needs a change there, propose it upstream, as the scaffold's [CONTRIBU
 ```bash
 make lint         # golangci-lint (pinned in the Makefile), every module's go.mod must be tidy, and forge fmt and forge lint for sol/ and every extension's contracts
 make test         # go test, every module, with cgo off, then on with the race detector; then forge test for sol/ and every extension's contracts
+make test-fork    # forge test again, with the fork tests make test skips (examples/owners), on a fork of Coston2 or FCE_FORK_URL; needs the network
 make tidy         # go mod tidy, every module
 make image        # build each extension's image as attested, load it as fce/<dir>, and print its config digest
 make repro        # build each image twice without cache; the config digests must match
@@ -74,6 +77,7 @@ fce direct -chain coston2 ./template MY_EXTENSION MY_DIRECT_COMMAND 0x…       
 Never turn that mode on unless the developer asks for it.
 
 Before finishing a task, run `make lint`, `make test`, and `fce conformance` on every extension directory (each directory with a `cmd/extension`); all must pass.
+When a change touches `examples/owners`, also run `make test-fork`.
 When a change touches what goes into the image (a Dockerfile, `go.mod` / `go.sum`, `pkg/`, `launcher/`, an extension's Go code), also run `make repro`, and `fce image-check` on every extension directory.
 A plain `go test ./...` skips the `launcher/` module, runs in one cgo mode only, and runs without the race detector.
 

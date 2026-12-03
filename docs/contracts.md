@@ -112,6 +112,7 @@ The deployer's key ends up owning two things, and the second matters more.
   `next` can be a multisig or another contract, but must be on the platform's owner allowlist, unless governance allows every owner.
   Unlike the contract's, this ownership can't be renounced.
 - Secure the deployer's key, or move both, for example to a multisig, before production; the template's contract carries a `NOTE` saying so.
+  [owners.md](owners.md) shows how: to a Safe, or to a contract.
 
 ## 5. Lifecycle
 
