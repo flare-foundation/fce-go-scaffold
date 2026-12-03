@@ -9,6 +9,12 @@ Anyone who saw a direct action can post it again, at any later time.
 So each direct action is either idempotent, as `PROVISION`, or protected against replay, as `ROTATE`.
 [Direct actions](../../docs/direct-actions.md) explains why.
 
+> [!WARNING]
+> An example, not a production secrets store or auction.
+> Secrets and bids live only in the memory of the TEE holding them: a restart loses them, and each machine has its own.
+> Whoever holds the admin's key provisions and rotates every secret.
+> [Lost and stalled rounds](#lost-and-stalled-rounds) says how a round stalls, and what the owner is trusted with.
+
 ## Layout
 
 As the [template](../../template/README.md):

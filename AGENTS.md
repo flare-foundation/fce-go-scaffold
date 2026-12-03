@@ -23,6 +23,7 @@ After changing a fixture, run `go test ./template/internal/app -update`.
 Its contract is in `template/contracts`, a Foundry project: the entrypoint contract, its scripts and its tests.
 `examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names, or `examples/capsule` for state that outlives the TEE: SQLite in memory, logged encrypted to an outside store with `pkg/persist`, and read back by the next TEE, or `examples/attest` for direct actions into that log and answers a contract takes once they rest on committed state.
 `examples/owners` is no extension: contracts and scripts that hand an extension's roles to a Safe or a contract; [docs/owners.md](docs/owners.md) explains them.
+None of the examples is production-ready or audited: they show concepts, and each README's warning says what it leaves out; never present one as ready to deploy.
 
 ## Shared parts
 

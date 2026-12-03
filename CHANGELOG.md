@@ -16,6 +16,7 @@
 
 ### Changed
 
+- The README and every example's README say the examples aren't production-ready or audited; `direct` and `owners` gain the warning the others had.
 - `payload.DecodeJSON` refuses a name that matches a field only in another case, a repeated name, and invalid UTF-8, through `encoding/json/v2`.
 
 ## [v0.0.2] - 2026-11-27

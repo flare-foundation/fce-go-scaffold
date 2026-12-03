@@ -3,6 +3,10 @@
 Not an extension: contracts and scripts for handing an extension's roles to a Safe or a contract before production.
 [docs/owners.md](../../docs/owners.md) explains the roles, the traps, and when to use which holder.
 
+> [!WARNING]
+> Examples, not audited contracts.
+> Review them, and run each step on a fork of the chain first, before they hold a production extension's roles: a mistake can leave a role with no one able to act.
+
 | File | What it does |
 |---|---|
 | [`script/Handover.s.sol`](contracts/script/Handover.s.sol) | the current owner's half of a handover: proposes the next owner of the extension and its contract, or of a project, and allows a project owner |
