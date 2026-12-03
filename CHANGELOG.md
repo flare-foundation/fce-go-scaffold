@@ -14,6 +14,10 @@
 - `examples/owners`, contracts only: scripts that hand the extension, its contract and wallet projects to a Safe with on-chain approvals, or cancel a handover with the zero address, the Safe sending a value for calls that charge a fee; and `WalletProjectOwner`, a contract that owns a wallet project for creators its owner allows, with a backup manager its owner names for restores, and pausers, pausing and key deletion for an emergency; its ownership can't be renounced.
 - `make test-fork`: the forge tests on a fork of Coston2, or of `FCE_FORK_URL`; `make test` skips the fork tests, even when `FCE_FORK_URL` is set.
 
+### Changed
+
+- `payload.DecodeJSON` refuses a name that matches a field only in another case, a repeated name, and invalid UTF-8, through `encoding/json/v2`.
+
 ## [v0.0.2] - 2026-11-27
 
 ### Changed

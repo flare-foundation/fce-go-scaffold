@@ -31,7 +31,7 @@ Unless the task is to change the scaffold itself, leave these untouched:
 - `pkg/`: the Go library every extension uses.
   - `pkg/extension` serves the extension's API to fcc-node: a handler per op pair, answering at once or through a background job.
   - `pkg/node` calls fcc-node's sign port, to sign or decrypt with the TEE key, or with a wallet key the TEE holds.
-  - `pkg/payload` decodes the extension's own payloads strictly: ABI only in its canonical encoding, JSON without unknown fields.
+  - `pkg/payload` decodes the extension's own payloads strictly: ABI only in its canonical encoding, JSON without unknown, miscased or repeated names.
   - `pkg/persist` keeps an extension's state beyond the TEE: a log of its operations, encrypted with a key derived from a wallet key, in an outside store.
 - `sol/`: `ExtensionBase.sol`, the base of every extension's entrypoint contract, and `PersistentBase.sol`, its extension for `pkg/persist`, with their tests and the mock FlareTeeManager extensions test against.
 - `conformance/`: the format of each extension's conformance fixtures, which `fce`, the tooling repo's CLI, checks the extension against.

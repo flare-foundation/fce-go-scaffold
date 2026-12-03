@@ -40,7 +40,7 @@ The wire rules are in full in the [extension contract](extension-contract.md), a
 |---|---|---|
 | Never name an op type starting with `F_`, and keep op names within 32 bytes. | library | [add an op](extension-guide.md#2-add-an-op) |
 | Give each op pair one channel, instructions or direct actions, never both, and take direct actions only for the ops meant for them. | library | [add an op](extension-guide.md#2-add-an-op) |
-| Decode your own payloads strictly: ABI only in its canonical encoding, JSON without unknown fields or anything after the value. | library (`pkg/payload`), the template's tests | [add an op](extension-guide.md#2-add-an-op) |
+| Decode your own payloads strictly: ABI only in its canonical encoding, JSON without unknown, miscased or repeated names or anything after the value. | library (`pkg/payload`), the template's tests | [add an op](extension-guide.md#2-add-an-op) |
 | Honour `ctx`: a handler past its deadline stops, instead of changing state whose result nobody gets. | doc only | [fast or long-running](extension-guide.md#4-fast-or-long-running) |
 | Synchronize shared state yourself: `/action` calls and `GET /state` overlap, and waiting for your locks counts against the deadline. | doc only | [add an op](extension-guide.md#2-add-an-op) |
 | Check a replay counter and record it, with the change it guards, in one critical section: two copies of one action can run at once. | doc only | [add an op](extension-guide.md#2-add-an-op) |
