@@ -11,7 +11,7 @@ The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) dep
 [docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the owners contracts (`examples/owners`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, and sends it instructions and direct actions; setting up wallets comes later.
+> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the owners contracts (`examples/owners`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, sets up wallets on it or on other machines of the extension, copies wallet keys between them, and sends it instructions and direct actions; restoring a wallet key from the data providers' backup comes later.
 
 ## Building an extension
 
@@ -67,11 +67,12 @@ fce repro ./template         # make repro, for that extension
 fce deploy -chain coston2 -account <name> ./template   # deploy and register it; keeps template/deployments/coston2.json
 fce status -chain coston2 ./template                   # compare that record with the chain
 fce run -chain coston2 -account <name> ./template                               # a test machine in production, until Ctrl-C
+fce wallet -chain coston2 -account <name> ./examples/wallets                    # a wallet whose key the machine fce run -detach started holds, or -tee's
 fce send -chain coston2 -account <name> ./template 'myCommand(bytes)' 0x1234    # call the contract and wait for the result
 fce direct -chain coston2 ./template MY_EXTENSION MY_DIRECT_COMMAND 0x…          # a direct action to that machine
 ```
 
-`fce deploy`, `add-version`, `governance`, `disable-version`, `run`, `stop` and `send` send transactions; on a live chain, run them only when the developer asks.
+`fce deploy`, `add-version`, `governance`, `disable-version`, `run`, `stop`, `wallet` and `send` send transactions; on a live chain, run them only when the developer asks.
 
 `fce` fails on recommendations too; the i-know-what-im-doing mode (`-i-know-what-im-doing`, or a file `fce-i-know-what-im-doing` in the extension's directory) turns them into warnings.
 Never turn that mode on unless the developer asks for it.

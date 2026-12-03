@@ -65,6 +65,8 @@ While it reads the log back, `RELEASE` answers `error: restoring` at once, and `
 The contract's owner sets it up once:
 
 1. Create a wallet in the extension's project, with an EVM key signing with `keccak256-secp256k1-ecdsa`, and have it backed up on the TEEs that will run the extension.
+   On a test machine, `fce wallet` creates one, after `fce run -detach`, as in the [wallets example](../wallets/README.md#setting-up-a-wallet).
+   Its key dies with the machine unless copied to the next one first, as [Handover](#handover) does.
 2. `setStorageKey(walletId, keyId)`: the log's keys derive from it, so it can't change.
 3. `setStoreUrl(url)`: the store, `https` only.
 4. `setWriter(tee)`, paying `quoteSetWriter(tee)`: the TEE becomes the writer of epoch 1.
@@ -84,10 +86,12 @@ Committing the latest checkpoint commits every seal before it, so a keeper may c
 
 Before the writer's machine goes:
 
-1. `freeze()`: the writer stops writing, and answers its last checkpoint.
+1. Put the storage key on the next TEE: a direct restore from the writer, `directBackup` then `directRestore`, which the extension's governance allows with a machine path list, then `confirmKey`.
+   On test machines, `fce run -detach -name b` starts the next one, and `fce wallet restore -from default -to b` copies the key to it.
+2. `freeze()`: the writer stops writing, and answers its last checkpoint.
    Until the next `setWriter`, the contract refuses seals and resends with `Frozen()`, before taking a fee; releases still go to the writer.
-2. `commit(…)` with it.
-3. `setWriter(next)`: the next TEE becomes the writer of the next epoch, reads the log back from the store up to the committed checkpoint, and answers once it has.
+3. `commit(…)` with it, unless it is committed already: the contract takes only a newer one.
+4. `setWriter(next)`: the next TEE becomes the writer of the next epoch, reads the log back from the store up to the committed checkpoint, and answers once it has.
 
 Freezing and committing need the writer still in production, its availability check current, and the extension not emergency-paused: otherwise neither goes through, and the seals after the last committed checkpoint are lost.
 So commit often.

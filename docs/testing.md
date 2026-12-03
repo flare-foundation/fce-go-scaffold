@@ -13,15 +13,16 @@ End to end needs a chain, and runs by hand: nothing runs it automatically yet.
 | conformance | the extension's binary from the outside, as fcc-node calls it: its fixtures, then the rules every extension follows | `fce conformance ./template` |
 | image | the image as attested: its Dockerfile, its config, hadolint, its binaries and a smoke run | `fce image-check ./template` |
 | reproducibility | two builds without cache give the same hash | `fce repro ./template`, or `make repro` for every extension |
-| end to end | deploy, register, a test machine and a round trip, on a chain | by hand with `fce`: `deploy`, `run`, then `send` or `direct`; see [end to end](#end-to-end) |
+| end to end | deploy, register, a test machine and a round trip, on a chain | by hand with `fce`: `deploy`, `run`, `wallet` if the extension uses wallet keys, then `send` or `direct`; see [end to end](#end-to-end) |
 
 `make test` runs the Go and forge tests of the whole repository, and `make lint` its linters.
 `make lint-go` and `make lint-sol`, and `make test-go` and `make test-sol`, run each half alone.
+`make test-fork` runs the forge tests again with the fork tests `make test` skips, those of `examples/owners`, on a fork of Coston2, or of the chain at `FCE_FORK_URL`.
 `fce` is the CLI of the [tooling repo](https://github.com/flare-foundation/fce-tooling), at a version `fce-version` names; its README says how to install it.
 
 ## Before a change lands
 
-1. `make lint` and `make test`.
+1. `make lint` and `make test`; when the change touches `examples/owners`, `make test-fork` too.
 2. `fce conformance` on every extension directory, each directory with a `cmd/extension`.
 3. When the change reaches the image, `make repro`, and `fce image-check` on every extension directory.
    [REPRODUCIBILITY.md](../REPRODUCIBILITY.md#what-the-hash-depends-on) lists what reaches it; docs, contracts and tests never do.
@@ -72,6 +73,8 @@ Each extension's `conformance/` holds its golden cases, one JSON file each: an o
 Try them on an anvil fork first, `anvil --fork-url <the network's RPC>` and `-rpc http://127.0.0.1:8545`, signing with one of the funded accounts anvil prints, imported with `cast wallet import`: it costs nothing, and nothing reaches the chain.
 Then `fce run` starts a test machine of the extension, fcc-node in test mode with the extension's image, and takes it to production; `fce send` calls the extension's contract and waits for each instruction's result, and `fce direct` posts a direct action to the machine; both check the result's signatures.
 A test machine has no TEE: its operator holds its key, and while its version is allowed, contracts accept its signatures, so run it on an extension real users don't use ([test machines](assumptions.md#test-machines)).
+An extension with wallet keys, such as the wallets, capsule and attest examples, needs a wallet: `fce wallet`, after `fce run -detach`, sets one up whose key that machine holds, so it dies with the machine; `-tee` puts the key on another machine of the extension in production instead.
+`fce run -name` starts a second machine of the extension, and `fce wallet restore` copies the key to it, so a handover, such as the capsule and attest examples', can be tested too.
 Ctrl-C, or `fce stop` after `fce run -detach`, pauses the machine on chain and removes it.
 `fce run` needs a public URL, and the chain itself, not a fork, whose data providers deliver the machine's challenge and its instructions; the tooling repo's README describes what it takes, and how to set the same stack up by hand.
 Its fcc-proxy reads the chain through the RPC, or, with `-indexer-db`, from an indexer's database.

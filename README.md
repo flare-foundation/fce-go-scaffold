@@ -17,7 +17,7 @@ The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) dep
 [docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> The library, the template, five examples, the owners contracts, the shared contract base, the reproducible image and the docs are in place, and the tooling repo deploys and registers extensions on a chain, runs test machines of them and sends them instructions and direct actions; setting up wallets with it comes later.
+> The library, the template, five examples, the owners contracts, the shared contract base, the reproducible image and the docs are in place, and the tooling repo deploys and registers extensions on a chain, runs test machines of them, sets up wallets on those or on other machines of the extension, copies wallet keys between them, and sends them instructions and direct actions; restoring a wallet key from the data providers' backup comes later.
 
 ## What it gives you
 

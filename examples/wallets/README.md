@@ -95,22 +95,41 @@ The address is the key's: from `getWalletKeyPublicKey`, or recovered from any tr
 
 ## Setting up a wallet
 
-`fce` doesn't set up wallets yet; these are the on-chain steps, on the FlareTeeManager diamond:
+`fce wallet` does it, on the machine `fce run -detach` started, or on any machine of the extension in production that `-tee` names:
+
+```bash
+fce wallet -chain coston2 -account <name> [-tee <address>] ./examples/wallets
+```
+
+The account becomes the project's owner and the wallet's only admin, and the machine generates the wallet's one key.
+`fce wallet` prints the wallet id, the key id, the public key and the key's address, and `fce status` lists the project's wallets later.
+`fce wallet create`, `add-key` and `enable` make the same steps one at a time, for wallets of more keys than this example takes; the tooling repo's README describes them.
+The key lives only in the memory of the machine holding it, and an enabled wallet takes no more keys, so a wallet on `fce run`'s machine dies with it.
+A test machine's operator can read its memory: use a wallet with a key on one for tests only.
+
+Then name the signer, from the project's owner:
+
+```bash
+cast send <instructionSender> "setSigner(bytes32,address)" <walletId> <signer> --rpc-url <rpc> --account <name>
+```
+
+These are the on-chain steps `fce wallet` makes, on the FlareTeeManager diamond; a project owned by a Safe or a contract makes them itself, as [docs/owners.md](../../docs/owners.md) describes:
 
 1. The extension's owner, once: `addAllowedTeeWalletProjectOwners(extensionId, owners)` and `addSupportedKeyTypes(extensionId, ["EVM"])`.
 2. An allowed owner: `createProject(extensionId, "EVM", "keccak256-secp256k1-ecdsa")`, then `createWallet(projectId)`.
 3. `setAdmins(walletId, publicKeys, threshold)`, `confirmAdmin(walletId)` from each admin's address, optionally `setCosigners` and `confirmCosigner`, then `closeWalletInitialization(walletId)`.
-4. `setMultisigThreshold(walletId, 1)`, and `addKey(teeId, walletId, claimBack)`, paying its fee: fcc-node generates the key in that TEE.
+4. `addKey(teeId, walletId, claimBack)`, paying its fee: fcc-node generates the key in that TEE.
 5. Read the key's existence proof, signed by the TEE, from its proxy, and `confirmKey(proof, signature)`.
-6. `enableWallet(walletId)`: the wallet is in production, and no key can be added any more.
+6. `setMultisigThreshold(walletId, 1)`, then `enableWallet(walletId)`: the wallet is in production, and no key can be added any more.
 7. On this contract: `setSigner(walletId, signer)`.
 
 ## Restarts
 
 A TEE that restarts comes back as a new TEE, without its wallet keys.
 fcc-proxy backs each key up, in shares encrypted to the wallet's admins and to the data providers.
-A restore puts the key on another TEE: from the shares, which needs the admins and the data providers, or directly from a TEE still holding it.
+A restore puts the key on another TEE: from the shares, which needs the admins and the data providers, or directly from a TEE still holding it, along a machine path list the extension's governance signs.
 The project owner, or its backup manager, then confirms the new holder with `confirmKey`; until then, no instruction reaches it, and with no holder in production, `signTransaction` reverts with `ThresholdNotMet`.
+On test machines, `fce wallet restore` makes the direct one: the path list, `directBackup`, `directRestore` and `confirmKey`.
 A key that can't be restored is lost: no key can be added to an enabled wallet, so the way out is a new wallet, with a new address.
 
 ## Testing
