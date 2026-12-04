@@ -205,7 +205,7 @@ Each machine answers at its own proxy, signed with its own key, and the platform
 - Every answer is public, so a contract that accepts any single one lets whoever submits choose among them.
   Where one machine must not decide, require answers from several distinct TEEs.
 - The [wallets example](../examples/wallets/README.md) sends to every TEE holding a copy of a wallet's one key; each signs the same transaction, so any answer will do.
-  A wallet with several keys needs answers from several proxies, combined; the example requires one-key wallets, and can't run on a chain until fce sets up wallets.
+  A wallet with several keys needs answers from several proxies, combined; the example requires one-key wallets.
 
 ## 10. State verifiers
 

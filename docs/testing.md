@@ -9,7 +9,7 @@ End to end needs a chain, and runs by hand: nothing runs it automatically yet.
 | fixtures | the committed conformance fixtures match the ones the tests build | `go test ./template/internal/app`; `-update` rewrites them |
 | contract | the entrypoint contract against a mock FlareTeeManager, and each instruction fixture's payload sent through it | `forge test` in `template/contracts` |
 | shared parts | the library, the launcher, the fixture format and the contract base | `make test` |
-| lint | golangci-lint, tidy `go.mod` files, `forge fmt` and `forge lint` | `make lint` |
+| lint | golangci-lint, tidy `go.mod` files, `forge fmt` and `forge lint`, the examples' Dockerfiles against the template's | `make lint` |
 | conformance | the extension's binary from the outside, as fcc-node calls it: its fixtures, then the rules every extension follows | `fce conformance ./template` |
 | image | the image as attested: its Dockerfile, its config, hadolint, its binaries and a smoke run | `fce image-check ./template` |
 | reproducibility | two builds without cache give the same hash | `fce repro ./template`, or `make repro` for every extension |

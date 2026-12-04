@@ -74,7 +74,7 @@ Forks leave the shared parts untouched: everything above but `template/` and `ex
 
 ## Development
 
-- `make lint`: golangci-lint (pinned in the Makefile), every module's `go.mod` must be tidy, and forge fmt and forge lint for `sol/` and every extension's contracts.
+- `make lint`: golangci-lint (pinned in the Makefile), every module's `go.mod` must be tidy, forge fmt and forge lint for `sol/` and every extension's contracts, and `make drift`: each example's `Dockerfile` equals the template's outside its `# per extension:` blocks.
 - `make test`: go test, every module, with cgo off, then on with the race detector; then forge test for `sol/` and every extension's contracts.
 - `make test-fork`: forge test again, with the fork tests `make test` skips (`examples/owners`), on a fork of Coston2 or `FCE_FORK_URL`.
 - `make tidy`: go mod tidy, every module.

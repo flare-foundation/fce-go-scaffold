@@ -218,7 +218,7 @@ contract InstructionSenderTest is Test {
         sender.release{ value: fee }(1);
     }
 
-    // A seal's checkpoint commits, from anyone; the writer's alone.
+    // A seal's checkpoint commits, from anyone.
     function test_CommitSeal() public {
         _seal(alice, CT);
         bytes32 head = keccak256("record 1");

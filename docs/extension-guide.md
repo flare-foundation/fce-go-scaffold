@@ -71,7 +71,7 @@ func getPrice(ctx context.Context, i *instruction.DataFixed) ([]byte, extension.
   `threshold` and `end` stay the instructions' tags: `extension.WithDirectTags` ignores them.
 - Decode your own payloads strictly, with [`pkg/payload`](../pkg/payload).
   `payload.DecodeABI` accepts only the canonical encoding: go-ethereum's decoder alone accepts trailing bytes, dirty padding, out-of-range integers, and offsets that point anywhere, even at one region many times over, which can exhaust memory.
-  `payload.DecodeJSON` refuses unknown fields and anything after the value.
+  `payload.DecodeJSON` refuses unknown, miscased or repeated names, invalid UTF-8, and anything after the value.
   Their errors never quote the payload.
 - The library doesn't serialize calls.
   An instruction, a direct action and `GET /state` can run at the same time; synchronize shared state yourself.

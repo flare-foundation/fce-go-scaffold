@@ -55,7 +55,7 @@ So each direct action is one of:
 - **Protected against replay:** the payload carries what makes a second send fail.
   The direct example's `ROTATE` carries a counter, which must be above the last one accepted from that admin.
 
-Memory is enough to hold the counters, and no clock is needed.
+Without `pkg/persist`, memory is enough to hold the counters, and no clock is needed.
 A restarted TEE has a new key, so a new address, which payloads signed before don't name; and the launcher never restarts the extension without fcc-node.
 
 Some actions are idempotent because another system refuses the repeat: signing the same transaction twice gives the same transaction, and the chain's nonce lets it through only once.

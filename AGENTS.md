@@ -11,7 +11,7 @@ The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) dep
 [docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the owners contracts (`examples/owners`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs a test machine of one, sets up wallets on it or on other machines of the extension, copies wallet keys between them, and sends it instructions and direct actions; restoring a wallet key from the data providers' backup comes later.
+> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the owners contracts (`examples/owners`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs test machines of them, sets up wallets on those or on other machines of the extension, copies wallet keys between them, and sends them instructions and direct actions; restoring a wallet key from the data providers' backup comes later.
 
 ## Building an extension
 
@@ -50,7 +50,7 @@ If a fork needs a change there, propose it upstream, as the scaffold's [CONTRIBU
 ## Commands
 
 ```bash
-make lint         # golangci-lint (pinned in the Makefile), every module's go.mod must be tidy, and forge fmt and forge lint for sol/ and every extension's contracts
+make lint         # golangci-lint (pinned in the Makefile), every module's go.mod must be tidy, forge fmt and forge lint for sol/ and every extension's contracts, and make drift
 make test         # go test, every module, with cgo off, then on with the race detector; then forge test for sol/ and every extension's contracts
 make test-fork    # forge test again, with the fork tests make test skips (examples/owners), on a fork of Coston2 or FCE_FORK_URL; needs the network
 make tidy         # go mod tidy, every module

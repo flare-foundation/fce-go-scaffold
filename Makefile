@@ -8,7 +8,7 @@ CONTRACTS := sol $(patsubst %/foundry.toml,%,$(wildcard */contracts/foundry.toml
 
 .PHONY: lint lint-go lint-sol test test-go test-sol test-fork tidy image repro builder drift
 
-lint: lint-go lint-sol
+lint: lint-go lint-sol drift
 
 # config verify: run silently ignores unknown keys
 lint-go:

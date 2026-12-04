@@ -74,7 +74,7 @@ func (a *attest) ask(ctx context.Context, i *instruction.DataFixed) ([]byte, ext
 	err = a.log.Read(ctx, func(at persist.Position) error {
 		pos = at
 		if !validAttribute(p.Subject, p.Name, p.Value) {
-			return nil // nothing that long is attested
+			return nil // never attested: holds stays false
 		}
 		var err error
 		holds, err = a.db.holds(ctx, p.Subject, p.Name, p.Value)
