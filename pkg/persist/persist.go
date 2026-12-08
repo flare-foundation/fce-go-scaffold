@@ -121,7 +121,7 @@ const (
 	inactive  status = iota // never activated, or a restore failed
 	restoring               // reading the log back
 	live                    // the writer
-	frozen                  // the writer, frozen until a newer epoch, or the contract moved past its epoch
+	frozen                  // the writer, frozen until a newer epoch, or an ACTIVATE named a newer one
 )
 
 var (

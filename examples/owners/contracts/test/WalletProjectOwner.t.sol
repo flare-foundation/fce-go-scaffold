@@ -234,12 +234,62 @@ contract WalletProjectOwnerTest is ForkTest {
         vm.expectRevert(abi.encodeWithSelector(WalletProjectOwner.NotWalletCreator.selector, walletId));
         wpo.setSigner(walletId, stranger);
 
-        // a creator stopped keeps its wallets
-        vm.prank(owner);
-        wpo.setCreator(creator, false);
         vm.prank(creator);
         wpo.setSigner(walletId, stranger);
         assertEq(ext.signers(walletId), stranger);
+    }
+
+    // a creator stopped loses its wallets until the owner hands them to another
+    function test_StoppedCreator() public {
+        bytes32 walletId = _createWallet();
+        _confirmAdmins(walletId);
+        address next = makeAddr("next");
+        vm.deal(next, 1 ether);
+        vm.prank(owner);
+        wpo.setCreator(creator, false);
+
+        vm.prank(creator);
+        vm.expectRevert(abi.encodeWithSelector(WalletProjectOwner.NotWalletCreator.selector, walletId));
+        wpo.setSigner(walletId, creator);
+        vm.prank(creator);
+        vm.expectRevert(abi.encodeWithSelector(WalletProjectOwner.NotWalletCreator.selector, walletId));
+        wpo.addKey{ value: FEE }(walletId, tee);
+
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, stranger));
+        wpo.setWalletCreator(walletId, next);
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(WalletProjectOwner.NotCreator.selector, next));
+        wpo.setWalletCreator(walletId, next);
+        bytes32 unknown = keccak256("other");
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(WalletProjectOwner.UnknownWallet.selector, unknown));
+        wpo.setWalletCreator(unknown, next);
+
+        vm.startPrank(owner);
+        wpo.setCreator(next, true);
+        vm.expectEmit(address(wpo));
+        emit WalletProjectOwner.WalletCreatorSet(walletId, next);
+        wpo.setWalletCreator(walletId, next);
+        vm.stopPrank();
+        assertEq(wpo.creatorOf(walletId), next);
+
+        vm.prank(next);
+        wpo.setSigner(walletId, next);
+        assertEq(ext.signers(walletId), next);
+        _mockFee();
+        bytes memory addKey = abi.encodeCall(IWalletKeyManager.addKey, (tee, walletId, next));
+        vm.mockCall(manager, addKey, abi.encode(uint64(0)));
+        vm.expectCall(manager, FEE, addKey);
+        vm.prank(next);
+        wpo.addKey{ value: FEE }(walletId, tee);
+
+        // allowed again, the old creator still doesn't get the wallet back
+        vm.prank(owner);
+        wpo.setCreator(creator, true);
+        vm.prank(creator);
+        vm.expectRevert(abi.encodeWithSelector(WalletProjectOwner.NotWalletCreator.selector, walletId));
+        wpo.setSigner(walletId, creator);
     }
 
     function test_SetBackupManager() public {

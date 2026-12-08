@@ -129,6 +129,7 @@ A TEE that restarts comes back as a new TEE, without its wallet keys.
 fcc-proxy backs each key up, in shares encrypted to the wallet's admins and to the data providers.
 A restore puts the key on another TEE: from the shares, which needs the admins and the data providers, or directly from a TEE still holding it, along a machine path list the extension's governance signs.
 The project owner, or its backup manager, then confirms the new holder with `confirmKey`; until then, no instruction reaches it, and with no holder in production, `signTransaction` reverts with `ThresholdNotMet`.
+A project owner contract may relay the proof for anyone: [`examples/owners`](../owners/README.md)' `WalletProjectOwner` does, so anyone confirms a restored holder whose TEE signed its proof.
 On test machines, `fce wallet restore` makes the direct one: the path list, `directBackup`, `directRestore` and `confirmKey`.
 A key that can't be restored is lost: no key can be added to an enabled wallet, so the way out is a new wallet, with a new address.
 

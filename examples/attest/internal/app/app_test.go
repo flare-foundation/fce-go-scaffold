@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"encoding/json"
 	"fmt"
@@ -364,6 +365,33 @@ func TestApplyRefusesMalformed(t *testing.T) {
 	}
 	_, err = d.Apply(t.Context(), hexutil.MustDecode("0x00"))
 	assert.EqualError(t, err, "invalid operation")
+}
+
+// A write cancelled after Apply stays staged until persist rolls it back, and the
+// in-memory database lives on: discarding the connection would empty it.
+func TestDBSurvivesCancelledWrite(t *testing.T) {
+	t.Parallel()
+	d, err := openDB(t.Context())
+	require.NoError(t, err)
+	op, err := operation{Kind: kindSetIssuer, Issuer: issuerAddr, Number: 1, Allowed: true}.pack()
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	ch, err := d.Apply(ctx, op)
+	require.NoError(t, err)
+	cancel()
+	// no background rollback: the explicit one finds the tx open
+	require.NoError(t, ch.Rollback())
+	is, err := issuerOf(t.Context(), d.conn, issuerAddr)
+	require.NoError(t, err)
+	assert.Equal(t, issuer{}, is)
+
+	ch, err = d.Apply(t.Context(), op)
+	require.NoError(t, err)
+	require.NoError(t, ch.Commit())
+	is, err = issuerOf(t.Context(), d.conn, issuerAddr)
+	require.NoError(t, err)
+	assert.Equal(t, issuer{allowed: true, nonce: 1}, is)
 }
 
 // Nothing in plaintext reaches the disk: the database and its temporary storage are in memory.

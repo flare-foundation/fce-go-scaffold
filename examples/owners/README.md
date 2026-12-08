@@ -165,11 +165,13 @@ The creator then names who may sign with the wallet in the extension's contract:
 cast send <walletProjectOwner> "setSigner(bytes32,address)" <walletId> <signer> --rpc-url coston2 --account <creator>
 ```
 
-To copy keys to other machines, the owner names a backup manager, which then calls FlareTeeManager's `directBackup`, `directRestore`, `backupRestore` and `cleanUpTeeIds` itself, and `confirmKey` for a restored key; the zero address removes it:
+To copy keys to other machines, the owner names a backup manager, which then calls FlareTeeManager's `directBackup`, `directRestore`, `backupRestore` and `cleanUpTeeIds` itself; the zero address removes it:
 
 ```bash
 cast send <walletProjectOwner> "setBackupManager(address)" <backupManager> --rpc-url coston2 --account <owner>
 ```
+
+Anyone may confirm a restored key through the contract's `confirmKey`, which relays any proof the TEE signed, as for a generated key.
 
 ### An emergency
 
@@ -182,6 +184,12 @@ cast send <flareTeeManager> "pauseWallets(bytes32[])" "[<walletId>]" --rpc-url c
 ```
 
 `removePausers` and `removeUnpausers` take them off.
+
+A creator the owner stops with `setCreator(<creator>, false)` can no longer add keys to its wallets or name their signers; the owner hands each of its wallets to another allowed creator:
+
+```bash
+cast send <walletProjectOwner> "setWalletCreator(bytes32,address)" <walletId> <newCreator> --rpc-url coston2 --account <owner>
+```
 The owner can also pause and unpause through the contract's `pauseWallets(bytes32[])` and `unpauseWallets(bytes32[])`; only a wallet in production pauses.
 
 To have a machine delete a wallet's key, such as on a machine that is compromised, the owner pays the fee; the contract refunds anything above it:

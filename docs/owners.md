@@ -11,7 +11,7 @@ In production, a Safe or a contract should hold the roles that matter: the exten
 
 | Role | Holds | Moves by | Renounceable |
 |---|---|---|---|
-| Contract owner | the extension's contract: the project fee, withdrawals, `setExtensionId` ([contracts.md §4](contracts.md#4-the-owners)) | `transferOwnership`, then `acceptOwnership` from the next owner (OpenZeppelin `Ownable2Step`) | yes |
+| Contract owner | the extension's contract: the project fee, withdrawals, `setExtensionId`, its own owner calls, and on a `PersistentBase` contract `setStorageKey`, `setStoreUrl`, `setWriter` and `freeze` ([contracts.md §4](contracts.md#4-the-owners)) | `transferOwnership`, then `acceptOwnership` from the next owner (OpenZeppelin `Ownable2Step`) | yes, but renouncing a `PersistentBase` contract's ends every future writer handover |
 | Extension owner | the extension in the registry: its versions, contracts, governance, key types, allowlists, emergency pausers, bans, operator | `ExtensionManager.proposeNewOwner`, then `confirmOwnership` from the next owner, who must be an allowed extension owner | no |
 | Extension operator | only the machine path lists, which direct backups of wallet keys use | `setExtensionOperator`, by the extension owner | — |
 | Machine owners | registering machines, each machine they register | the extension owner's allowlist: listed, or everyone; a machine moves by `MachineManager.proposeNewOwner`, then `confirmOwnership` from the next owner, who must be an allowed machine owner | — |
@@ -47,6 +47,8 @@ The roles can differ: a Safe can own the extension while a contract owns a proje
 - **A contract that holds a role must be able to make every call the role needs**, `confirmOwnership` to accept it, and `proposeNewOwner` to hand it on.
   An extension owner that can't call `proposeNewOwner` keeps the extension for good.
 - **Wallet admins are EOA keys**, whoever owns the project, and each confirms each wallet from its own address before the wallet's initialization can close.
+- **A handover keeps the helpers the old owner named:** a project keeps its backup manager, pausers and unpausers, and an extension its operator.
+  The new owner replaces them: `setBackupManager`, `removeWalletProjectPausers` / `Unpausers`, `setExtensionOperator`, the zero address to remove.
 - **`setNewTeeGovernanceSafe` copies a Safe's owners and threshold** when called: after the Safe changes, call it again.
 - **A Safe approval is bound to the Safe's nonce:** another Safe transaction executed first voids it, and the signers approve again.
 
@@ -88,8 +90,10 @@ It can then apply one policy to every wallet, which no person has to remember.
 - Anyone relays the TEE's signed proof of the key, which FlareTeeManager checks; the contract confirms the key and enables the wallet.
   Only the first key confirmed counts: FlareTeeManager confirms no other new key once the wallet is enabled, so more machines get the key by restore.
 - Each wallet's creator names who may sign with it in the extension's contract, which takes only the project owner, so the contract forwards the call.
-- Its owner names a backup manager, an EOA or a Safe, which copies keys to other machines itself: `directBackup`, `directRestore`, `backupRestore` and `cleanUpTeeIds`, and `confirmKey` for a restored key, take the project owner or its backup manager.
+- Its owner names a backup manager, an EOA or a Safe, which copies keys to other machines itself: `directBackup`, `directRestore`, `backupRestore` and `cleanUpTeeIds` take the project owner or its backup manager.
+  So does FlareTeeManager's `confirmKey`, but the contract's `confirmKey` relays any proof from anyone, a restored key's included: the TEE's signature is the only check.
 - In an emergency, its owner pauses and unpauses wallets, and has a machine delete a key; it also lists pausers and unpausers, which pause and unpause directly, without waiting for a Safe's threshold.
+- A creator its owner stops with `setCreator` can no longer add keys to its wallets or name their signers; `setWalletCreator` hands each wallet to another allowed creator.
 - Its owner can hand the project on; it can't renounce the contract's ownership, which would leave the project with no one to hand it on or pause it.
 
 Any project-owner contract needs:

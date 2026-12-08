@@ -88,7 +88,7 @@ The wire rules are in full in the [extension contract](extension-contract.md), a
 | Never let a state verifier revert, which blocks every availability check of the machine, and decide what it says to fcc-node's state-unavailable answer and to a machine that just booted. | doc only | [direct example](../examples/direct/README.md#state) |
 | Design for losing state: a restart wipes it and brings a new TEE identity, and each machine has its own; or keep it with `pkg/persist`. | doc only | [assumptions](assumptions.md#a-tee-lives-once) |
 | With `pkg/persist`, change the state only through operations applied from the operation and the state alone, no clock, randomness or outside call: the next TEE replays them. | doc only | [capsule example](../examples/capsule/README.md) |
-| With `pkg/persist`, have someone commit the checkpoints writes answer, and freeze and commit before a handover: writes after the last committed checkpoint are lost. | doc only | [capsule example](../examples/capsule/README.md#handover) |
+| With `pkg/persist`, have someone commit the checkpoints writes answer, and freeze and commit before a handover: a write is durable only once a checkpoint covering it is committed in the contract's current `epoch()`, and only a freeze the writer answers stops it, not `setWriter`. | doc only | [capsule example](../examples/capsule/README.md#handover) |
 | Bind what results depend on into the signed result or the verified state when a contract configures each machine: an instruction may never arrive. | doc only | [direct example](../examples/direct/README.md#state) |
 
 ## Outside services

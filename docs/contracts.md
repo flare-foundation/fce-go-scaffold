@@ -102,8 +102,10 @@ The deployer's key ends up owning two things, and the second matters more.
   - `withdraw(to)` sends the contract's whole balance, the collected project fees and any excess callers paid, to `to`.
     The owner decides where they go: `to` can be a contract that splits them, or one that runs a fee-distribution protocol.
   - Ownership moves in two steps (OpenZeppelin `Ownable2Step`): `transferOwnership(next)`, then `acceptOwnership()` from `next`.
+  - A `PersistentBase` contract's owner also holds `setStorageKey`, `setStoreUrl`, `setWriter` and `freeze` ([capsule example](../examples/capsule/README.md#handover)), and an extension's own owner calls go with the contract too.
   - `renounceOwnership()` leaves the contract without an owner for good: nobody can then change the project fee or withdraw.
     Unless the application wants exactly that, set the project fee to 0 and withdraw first.
+    On a `PersistentBase` contract it also ends every future writer handover: when the writer's machine dies, the log stops for good.
 - **The extension, in the registry.** Whoever called `ExtensionManager.register` owns it, and `fce deploy` registers with the deployer's key.
   It decides what code the extension's machines may run: it adds versions, any code hash, the test hash included, and disables them.
   It also re-points the extension to other contracts, sets its governance, emergency-pauses it, and allows machine owners.

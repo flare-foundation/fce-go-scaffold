@@ -15,8 +15,9 @@
 // The store is untrusted: records are addressed by their hash and each names
 // the one before, so a committed checkpoint pins the whole log. The store can
 // lose or withhold records, never forge, swap or roll one back unnoticed.
-// Writes after the last committed checkpoint are lost if the TEE stops before
-// a commit, and every restore fails if the store loses a committed record:
+// A write is durable only once a checkpoint covering it is committed in the
+// contract's current epoch: later writes are lost at a handover, or if the TEE
+// stops first, and every restore fails if the store loses a committed record:
 // keep copies.
 //
 // The storage wallet is the log's alone: its signature over the key message is
@@ -29,7 +30,12 @@
 //
 // An activation that reads the log back answers pending; a newer one
 // supersedes it. A restore that fails leaves the TEE inactive, its state
-// emptied, until a newer activation. Once an activation for a newer epoch
-// arrives, even one refused, the TEE writes no more in its own: the contract
+// emptied, until a newer activation. Once this TEE receives an activation for
+// a newer epoch, even one refused, it writes no more in its own: the contract
 // no longer commits that epoch's checkpoints.
+//
+// Naming another writer doesn't stop the old one: the contract's activation
+// goes to the new writer alone. Only a freeze the old writer answers stops it,
+// so freeze before setWriter, which leaves freeze reaching the new writer only;
+// a writer not stopped goes on taking writes whose checkpoints can never commit.
 package persist

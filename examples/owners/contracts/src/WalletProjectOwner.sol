@@ -58,7 +58,7 @@ contract WalletProjectOwner is Ownable2Step {
     /// @notice Who may create wallets.
     mapping(address creator => bool) public creators;
 
-    /// @notice The creator of each wallet: who may add its key and name its signer.
+    /// @notice The creator of each wallet: who may add its key and name its signer, while allowed.
     mapping(bytes32 walletId => address) public creatorOf;
 
     /// @notice The admins each new wallet gets: EOA keys, as FlareTeeManager requires.
@@ -69,6 +69,7 @@ contract WalletProjectOwner is Ownable2Step {
     event CreatorSet(address indexed creator, bool allowed);
     event AdminsSet(PublicKey[] admins, uint64 threshold);
     event WalletCreated(bytes32 indexed walletId, address indexed creator);
+    event WalletCreatorSet(bytes32 indexed walletId, address indexed creator);
 
     error ProjectExists();
     error NoProject();
@@ -81,7 +82,7 @@ contract WalletProjectOwner is Ownable2Step {
     error RenounceDisabled();
 
     modifier onlyWalletCreator(bytes32 _walletId) {
-        require(msg.sender == creatorOf[_walletId], NotWalletCreator(_walletId));
+        require(msg.sender == creatorOf[_walletId] && creators[msg.sender], NotWalletCreator(_walletId));
         _;
     }
 
@@ -108,10 +109,19 @@ contract WalletProjectOwner is Ownable2Step {
         emit ProjectCreated(_projectId);
     }
 
-    /// @notice Allows or stops `_creator` creating wallets. A creator stopped keeps its wallets.
+    /// @notice Allows or stops `_creator` creating wallets. A creator stopped can no longer add keys
+    /// to its wallets or name their signers, until allowed again or setWalletCreator hands them on.
     function setCreator(address _creator, bool _allowed) external onlyOwner {
         creators[_creator] = _allowed;
         emit CreatorSet(_creator, _allowed);
+    }
+
+    /// @notice Hands `_walletId` to `_creator`, an allowed creator, such as after its creator is stopped.
+    function setWalletCreator(bytes32 _walletId, address _creator) external onlyOwner {
+        require(creatorOf[_walletId] != address(0), UnknownWallet(_walletId));
+        require(creators[_creator], NotCreator(_creator));
+        creatorOf[_walletId] = _creator;
+        emit WalletCreatorSet(_walletId, _creator);
     }
 
     /// @notice Sets the admins wallets created from now on get; earlier wallets keep theirs.
@@ -198,7 +208,8 @@ contract WalletProjectOwner is Ownable2Step {
 
     /// @notice Names who, besides this contract, may copy the project's keys to other machines:
     /// FlareTeeManager's directBackup, directRestore, backupRestore and cleanUpTeeIds, and confirmKey
-    /// for a restored key, take the project owner or its backup manager. The zero address removes it.
+    /// for a restored key, take the project owner or its backup manager; this contract's confirmKey
+    /// relays any proof from anyone. The zero address removes it.
     function setBackupManager(address _backupManager) external onlyOwner {
         IWalletProjectManager(flareTeeManager).setBackupManager(projectId, _backupManager);
     }

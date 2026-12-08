@@ -106,7 +106,8 @@ func (d *db) Apply(ctx context.Context, op []byte) (persist.Change, error) {
 	if err := payload.DecodeABI(opArgs, op, &o); err != nil || !o.valid() {
 		return nil, errInvalidOp
 	}
-	tx, err := d.conn.BeginTx(ctx, nil)
+	// not ctx: a cancel would roll back in the background, after persist releases the lock
+	tx, err := d.conn.BeginTx(context.WithoutCancel(ctx), nil)
 	if err != nil {
 		return nil, extension.PublicError(errUnavailable.Error(), err)
 	}

@@ -64,7 +64,8 @@ abstract contract PersistentBase is ExtensionBase {
     /// @notice See committedSeq.
     bytes32 public committedHead;
 
-    /// @notice Whether freeze was sent in this epoch: the writer refuses writes until the next setWriter.
+    /// @notice Whether freeze was sent in this epoch: the contract refuses writes until the next
+    /// setWriter; the writer stops only if it answered the freeze.
     bool public frozen;
 
     event StorageKeySet(bytes32 indexed walletId, uint64 keyId);

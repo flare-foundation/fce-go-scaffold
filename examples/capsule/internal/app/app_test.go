@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/flare-foundation/fce-go-scaffold/pkg/persist"
@@ -256,8 +255,8 @@ func TestApplyRefusesMalformed(t *testing.T) {
 	require.ErrorIs(t, err, errNoCapsule, "rolled back")
 }
 
-// A write cancelled after Apply rolls back, and the in-memory database lives on:
-// discarding the connection would empty it.
+// A write cancelled after Apply stays staged until persist rolls it back, and the
+// in-memory database lives on: discarding the connection would empty it.
 func TestDBSurvivesCancelledWrite(t *testing.T) {
 	t.Parallel()
 	d, err := openDB(t.Context())
@@ -271,14 +270,11 @@ func TestDBSurvivesCancelledWrite(t *testing.T) {
 	require.NoError(t, ch.Commit())
 
 	ctx, cancel := context.WithCancel(t.Context())
-	_, err = d.Apply(ctx, second)
+	ch, err = d.Apply(ctx, second)
 	require.NoError(t, err)
 	cancel()
-	// database/sql rolls back once ctx ends, in the background
-	require.Eventually(t, func() bool {
-		_, _, err := d.capsule(t.Context(), 2)
-		return err != nil
-	}, 5*time.Second, 5*time.Millisecond)
+	// no background rollback: the explicit one finds the tx open
+	require.NoError(t, ch.Rollback())
 	_, _, err = d.capsule(t.Context(), 2)
 	require.ErrorIs(t, err, errNoCapsule)
 

@@ -89,6 +89,7 @@ Before the writer's machine goes:
 1. Put the storage key on the next TEE: a direct restore from the writer, `directBackup` then `directRestore`, which the extension's governance allows with a machine path list, then `confirmKey`.
    On test machines, `fce run -detach -name b` starts the next one, and `fce wallet restore -from default -to b` copies the key to it.
 2. `freeze()`: the writer stops writing, and answers its last checkpoint.
+   Check that answer, not the contract's `frozen()`: a writer that refused the freeze, busy or still reading the log back, goes on writing, and `setWriter` doesn't stop it; after `setWriter`, `freeze()` reaches only the next writer.
    Until the next `setWriter`, the contract refuses seals and resends with `Frozen()`, before taking a fee; releases still go to the writer.
 3. `commit(…)` with it, unless it is committed already: the contract takes only a newer one.
 4. `setWriter(next)`: the next TEE becomes the writer of the next epoch, reads the log back from the store up to the committed checkpoint, and answers once it has.
@@ -112,7 +113,7 @@ It is untrusted:
 
 ## Limits
 
-- **Uncommitted seals.** A seal is safe once its checkpoint, or a later one, is committed; until then a handover loses it, and so does a writer that can no longer freeze or commit.
+- **Uncommitted seals.** A seal is safe once its checkpoint, or a later one, is committed in the contract's current `epoch()`; until then a handover loses it, and so does a writer that can no longer freeze or commit.
 - **Availability.** The store can withhold the log: the next writer then can't restore, and the capsules wait until it serves them again.
   Keep copies.
 - **Message length.** A ciphertext is as long as its plaintext; pad the message to hide its length.
