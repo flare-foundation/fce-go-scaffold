@@ -44,8 +44,8 @@ Run the `make` targets from the root: they cover both Go modules, the root and `
 The Makefile pins golangci-lint and runs it with `go run`, so there is nothing to install.
 The image targets create a pinned BuildKit builder on first use.
 
-`fce-version` holds a version prefix such as `v0.2`, and `fce` refuses a scaffold that names another.
-Raise it when a change needs a newer `fce`, for example a launcher flag the image checks must read.
+`fce-version` names the `fce` version the scaffold works with, such as `v0.0.3`, and `fce` refuses a scaffold that names another.
+Both repos are tagged v0.0.x, where any release may break compatibility, so each scaffold release names the `fce` release it was tested with.
 The scaffold's own extensions follow every recommendation: none has an `fce-i-know-what-im-doing` file, and the checks run without `-i-know-what-im-doing`.
 The scaffold commits no deployment records, `<extension>/deployments/*.json`: every fork would inherit them, and `fce` would take the scaffold's deployment for the fork's.
 Each example's `Dockerfile` equals `template/Dockerfile` outside its `# per extension:` blocks, and `make drift` checks it: a change to the template's goes into every example's.

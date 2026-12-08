@@ -68,7 +68,7 @@ Leave the [shared parts](docs/fork.md#what-is-yours) untouched; propose changes 
 - gcc, for the tests that run with cgo
 - Foundry 1.7.1 or higher
 - Docker with buildx, for the image: `make image`, `make repro` and `fce image-check`
-- `fce`, the CLI of the [tooling repo](https://github.com/flare-foundation/fce-tooling), at a version `fce-version` names (`v0.2` is any v0.2.x), for conformance and the image checks
+- `fce`, the CLI of the [tooling repo](https://github.com/flare-foundation/fce-tooling), at the version `fce-version` names, for conformance and the image checks
 
 ## Before you install or run anything
 
