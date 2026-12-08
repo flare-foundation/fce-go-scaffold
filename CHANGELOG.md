@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.0.3] - 2026-12-08
+
 ### Added
 
 - `pkg/persist` keeps an extension's state beyond the TEE: every operation is logged, encrypted with a key derived from a wallet key, to an outside store over https, and the next TEE holding that key reads it back up to the last checkpoint committed on chain.
@@ -19,6 +21,8 @@
 - The README and every example's README say the examples aren't production-ready or audited; `direct` and `owners` gain the warning the others had.
 - `fce-version` names `v0.0.3`: `fce` is tagged v0.0.x, so the `v0.2` of v0.0.2 matched no `fce` release.
 - `payload.DecodeJSON` refuses a name that matches a field only in another case, a repeated name, and invalid UTF-8, through `encoding/json/v2`.
+- `make lint` runs `make drift` too, so an example's Dockerfile that drifts from the template's fails it.
+- Every image's hash changes.
 
 ## [v0.0.2] - 2026-11-27
 
