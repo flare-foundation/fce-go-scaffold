@@ -1,5 +1,6 @@
 // Package payload decodes an extension's own payloads strictly: ABI only in
-// its canonical encoding, JSON without unknown fields or anything after the value.
+// its canonical encoding, JSON without unknown, miscased or repeated names, or
+// anything after the value.
 //
 // Errors have fixed texts that never quote the payload. errors.Is matches
 // ErrInvalid or ErrNotCanonical; the decoder's own error, which may quote it,
@@ -7,11 +8,9 @@
 package payload
 
 import (
-	"bytes"
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
-	"io"
 
 	"github.com/ethereum/go-ethereum/accounts/abi"
 	"github.com/flare-foundation/go-flare-common/pkg/abicoder"
@@ -25,14 +24,10 @@ var (
 	ErrNotCanonical = errors.New("payload not canonically encoded")
 )
 
-var errTrailing = errors.New("data after the JSON value")
-
 // DecodeABI decodes b, encoded as args, into v: a pointer to a struct with a
 // field per argument, matched as abi.Arguments.Copy matches them, or, for a
-// single argument, to its value. go-ethereum's decoder alone accepts trailing
-// bytes, dirty padding and offsets that point anywhere, even at one region
-// many times over; DecodeABI decodes with go-flare-common's abicoder, which
-// checks the layout before decoding. On error, v is unchanged.
+// single argument, to its value. It refuses trailing bytes, dirty padding and
+// non-canonical or aliased offsets. On error, v is unchanged.
 func DecodeABI[T any](args abi.Arguments, b []byte, v *T) error {
 	err := abicoder.DecodeArgumentsTo(args, b, v)
 	switch {
@@ -48,17 +43,12 @@ func DecodeABI[T any](args abi.Arguments, b []byte, v *T) error {
 	}
 }
 
-// DecodeJSON decodes b into v, refusing unknown fields and anything after the
-// JSON value but whitespace. A repeated name is accepted, the last value
-// winning, as encoding/json does.
+// DecodeJSON decodes b into v, refusing unknown fields, names that match a
+// field only in another case, a repeated name, invalid UTF-8, and anything
+// after the JSON value but whitespace.
 func DecodeJSON(b []byte, v any) error {
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
+	if err := jsonv2.Unmarshal(b, v, jsonv2.RejectUnknownMembers(true)); err != nil {
 		return &decodeError{kind: ErrInvalid, cause: err}
-	}
-	if err := dec.Decode(&json.RawMessage{}); !errors.Is(err, io.EOF) {
-		return &decodeError{kind: ErrInvalid, cause: errTrailing}
 	}
 	return nil
 }

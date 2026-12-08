@@ -2,7 +2,7 @@ package payload
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"strings"
 	"testing"
 
@@ -132,6 +132,9 @@ func TestDecodeJSONRefuses(t *testing.T) {
 		{"second value", `{"message":"hello"}{}`},
 		{"trailing data", `{"message":"hello"} secret`},
 		{"truncated", `{"message":"hello"`},
+		{"another case", `{"Message":"secret"}`},
+		{"repeated name", `{"message":"hello","message":"secret"}`},
+		{"invalid UTF-8", "{\"message\":\"\xff secret\"}"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -149,7 +152,7 @@ func TestDecodeJSONKeepsTheCause(t *testing.T) {
 	t.Parallel()
 	var m message
 	err := DecodeJSON([]byte(`{"message":x}`), &m)
-	var syntax *json.SyntaxError
+	var syntax *jsontext.SyntacticError
 	require.ErrorAs(t, err, &syntax)
 	assert.Equal(t, ErrInvalid.Error(), err.Error())
 }

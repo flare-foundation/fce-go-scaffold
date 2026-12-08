@@ -18,12 +18,9 @@ var setAdminArgs = abi.Arguments{
 	{Name: "admin", Type: abiType("address")},
 }
 
-// setAdmin sets the admin; the zero address removes it. Only the contract's
-// owner reaches it: the chain takes this extension's instructions only from its
-// registered contract, and fcc-node checks the data providers signed them.
-// fcc-node accepts each instruction once, but one can arrive after a newer
-// one: the contract numbers them, and only a nonce above the last applies.
-// It answers the payload, abi.encode(nonce, admin).
+// setAdmin sets the admin; the zero address removes it. Only the owner reaches
+// it, through the registered contract. Instructions can arrive out of order,
+// so only a nonce above the last applies. It answers the payload.
 func (st *state) setAdmin(_ context.Context, i *instruction.DataFixed) ([]byte, extension.Run, error) {
 	var p struct {
 		Nonce uint64

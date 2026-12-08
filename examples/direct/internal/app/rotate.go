@@ -43,8 +43,7 @@ var rotateArgs = abi.Arguments{
 
 // rotate replaces a provisioned secret. Replayed later, an old rotation would
 // set the secret back, so the admin numbers them: each counter must be above
-// the last one accepted from that admin. Counters live in memory, which is
-// enough: after a reboot the TEE has a new address, which old payloads don't name.
+// the last one accepted from that admin.
 func (st *state) rotate(ctx context.Context, d *types.DirectInstruction) ([]byte, extension.Run, error) {
 	var m rotateMessage
 	if err := payload.DecodeJSON(d.Message, &m); err != nil {

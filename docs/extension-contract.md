@@ -110,10 +110,14 @@ Everything a consumer relies on goes in `data`.
 | Each op pair belongs to one channel, instructions or direct actions, never both; on the other channel it gets `status 0`. An op type may have commands on both. | yes (the fixtures' pairs) |
 | An op pair with no handler gets `status 0`. | yes |
 | An op type starting with `F_` gets `status 0`, before any handler, though fcc-node refuses them first. | yes (`F_XRP` / `PAY`) |
-| A direct action carries `submit`, as fcc-proxy's `/direct` sets it. This is offered, not required: an application may use its own direct tags if it adapts fcc-proxy to match, both its `/direct` and its result query. The extension accepts `submit` and the tags it adds (in Go, `extension.WithDirectTags`), and answers any other direct tag with `status 0`. It never adds `threshold` or `end`, which `extension.WithDirectTags` ignores: they are the instructions' tags, and fcc-proxy picks a direct action's id, so a direct result with one could pass as an instruction's; fcc-node refuses them first. | partly: a fixture's `submissionTag` is accepted; each direct fixture, tagged `threshold`, is refused |
+| A direct action carries `submit` or a tag the extension adds (in Go, `extension.WithDirectTags`), never `threshold` or `end`; any other direct tag gets `status 0`. | partly: a fixture's `submissionTag` is accepted; each direct fixture, tagged `threshold`, is refused |
 | The extension's own payloads are decoded strictly; node-defined envelopes leniently, so a field a later fcc-node adds is ignored. | yes (envelopes) |
 | A direct action is idempotent, so a second send at any later time changes nothing, or protected against replay: anyone who saw it can post it again. | no; a fixture's `again` pins what a second send answers |
 | An instruction is numbered by its contract where order matters: the operator can deliver one after a newer one. | no |
+
+`submit`, which fcc-proxy's `/direct` sets, is offered, not required: an application may use its own direct tags if it adapts fcc-proxy to match, both its `/direct` and its result query.
+`threshold` and `end` are the instructions' tags, which `extension.WithDirectTags` ignores: fcc-proxy picks a direct action's id, so a direct result with one could pass as an instruction's.
+fcc-node refuses a direct action with either before the extension sees it.
 
 ## Long-running results
 

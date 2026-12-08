@@ -7,6 +7,7 @@ Flare's [FCC overview](https://dev.flare.network/fcc/overview) introduces the pl
   It has an id and a submission tag, which its result echoes.
 - [**availability check**](assumptions.md#time): the data providers' attestation that a machine is up, runs an allowed TEE version, and reports a state its extension accepts.
   It puts a machine in production, and is valid for one reward epoch; anyone can run it.
+- [**checkpoint**](../examples/capsule/README.md#committing): with `pkg/persist`, a log position the writer signs, the epoch, the record count and the last record's id; anyone commits it on the contract, and the next writer reads the log back up to the last committed one.
 - [**channel**](architecture.md#two-ways-in): how an action arrives: as an instruction, from the chain, or as a direct action, through fcc-proxy.
   Each op pair belongs to one channel.
 - [**code hash**](../REPRODUCIBILITY.md): the hash of an extension's image, which Confidential Space attests.
@@ -20,6 +21,7 @@ Flare's [FCC overview](https://dev.flare.network/fcc/overview) introduces the pl
 - [**direct action**](direct-actions.md): an action posted to fcc-proxy's `POST /direct`, skipping the chain: no fee, and no data providers' signatures.
   Nothing says who sent it, so the extension authorizes it from its payload.
 - [**emergency pause**](contracts.md#4-the-owners): a stop the extension's owner sets in the registry: while it lasts, every send to the extension reverts, and `ExtensionBase` refuses its machines' signatures.
+- [**epoch**](../examples/capsule/README.md#handover): with `pkg/persist`, one writer's term; the contract starts the next at every `setWriter`, and each derives its own data key.
 - [**entrypoint contract**](contracts.md#2-the-entrypoint-contract): the extension's own Solidity contract, the only sender of its instructions; it inherits `ExtensionBase`.
   The template's is `InstructionSender`.
 - [**extension**](architecture.md): an application that runs in a TEE beside fcc-node, reached through its entrypoint contract or by direct actions.
@@ -33,6 +35,7 @@ Flare's [FCC overview](https://dev.flare.network/fcc/overview) introduces the pl
 - [**fcc-proxy**](architecture.md#two-ways-in): the server outside the TEE, one per machine, run by the operator: it queues actions for fcc-node, takes direct actions, and serves results and TEE info.
 - [**`fce`**](testing.md#fce): the CLI for extension developers, from the tooling repo, [`fce-tooling`](https://github.com/flare-foundation/fce-tooling): it checks, builds, deploys and runs extensions.
   The file `fce-version` names the versions this scaffold works with.
+- [**freeze, handover**](../examples/capsule/README.md#handover): with `pkg/persist`, moving the writer to another TEE: freeze the old one, commit its last checkpoint, then name the next.
 - [**fees**](contracts.md#3-sending-and-fees): what a caller pays the entrypoint contract for an instruction: the protocol fee, set by Flare's governance and charged per TEE, plus the project fee, set by the contract's owner.
 - [**fixture**](extension-contract.md#fixtures): one golden case in an extension's `conformance/` directory: an op's payload, and the result it must give.
 - [**FlareTeeManager**](https://dev.flare.network/fcc/reference/IFlareTeeManager): Flare's contract for FCC on chain: it holds the registry, sends instructions, charges fees, and keeps wallets.
@@ -72,6 +75,7 @@ Flare's [FCC overview](https://dev.flare.network/fcc/overview) introduces the pl
   It lives in memory, and each availability check carries it.
 - [**state verifier**](contracts.md#10-state-verifiers): a contract registered with the extension that decides, at each availability check, whether a machine's state is acceptable.
   Without one, only the empty state passes.
+- [**storage wallet**](../pkg/persist/doc.go): with `pkg/persist`, the wallet whose key derives the log's data keys; it signs nothing else.
 - [**status**](extension-contract.md#statuses): a result's number: 0 failed, 1 succeeded, 2 pending, 3 answered too late, 4 to 254 partial, 255 declined by the data providers.
 - [**submission tag**](extension-contract.md#messages): a label on each action and its result: `threshold` for instructions, `submit` for direct actions.
 - [**TEE**](https://dev.flare.network/fcc/overview): a trusted execution environment: hardware that runs code isolated, even from its operator, and attests which code it runs.
@@ -87,3 +91,4 @@ Flare's [FCC overview](https://dev.flare.network/fcc/overview) introduces the pl
 - [**voting round**](https://dev.flare.network/network/fsp/weights-and-signing#voting): one cycle of the data providers' voting; a new one starts every 90 seconds.
 - [**wallet, wallet key**](../examples/wallets/README.md#wallets): a wallet holds keys fcc-node generates and keeps inside TEEs; the extension has them sign or decrypt through the sign port, but never sees them.
   Wallets belong to wallet projects, each with an owner.
+- [**writer**](../examples/capsule/README.md#handover): with `pkg/persist`, the one TEE the contract lets extend the log.

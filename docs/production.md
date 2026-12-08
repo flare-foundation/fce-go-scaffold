@@ -11,7 +11,8 @@ fcc-proxy, Redis and an indexer run outside the TEE, on hosts the [operator](ass
 
 ## 1. Allow the image
 
-`make image` prints the image's hash, its config digest, and `fce add-version -platform GCP_AMD_SEV,GCP_INTEL_TDX` allows it on the platforms its machines may run on; the list is final for that hash, as the template's [Deploying](../template/README.md#deploying) says.
+`make image` prints the image's hash, its config digest.
+`fce add-version -platform GCP_AMD_SEV,GCP_INTEL_TDX` allows it on the platforms its machines may run on; the list is final for that hash, as the template's [Deploying](../template/README.md#deploying) says.
 Anyone can rebuild the image and compare, as [REPRODUCIBILITY.md](../REPRODUCIBILITY.md#verify-a-registered-hash) describes.
 Disable the test version, `fce disable-version -test`, before real users arrive: while it is allowed, contracts accept the signatures of [test machines](assumptions.md#test-machines), whose operators hold their keys.
 
@@ -52,7 +53,7 @@ As in [By hand](https://github.com/flare-foundation/fce-tooling#by-hand), with t
 
 ## 4. Launch the VM
 
-Launch a Confidential Space VM, AMD SEV on N2D or Intel TDX on C3, from the production Confidential Space image, never the debug one: a debug image gives its operator root on the VM, and data providers' verifiers refuse it unless set to admit one, `ALLOW_TEE_DEBUG`, which their shipped Coston and Coston2 settings aren't ([what the operator sees](assumptions.md#what-the-operator-sees)).
+Launch a Confidential Space VM, AMD SEV on N2D or Intel TDX on C3, from the production Confidential Space image, never the debug one, which gives its operator root on the VM ([what the operator sees](assumptions.md#what-the-operator-sees)).
 Its metadata:
 
 - `tee-image-reference`: the pushed image, by the digest `docker push` printed.
@@ -67,7 +68,7 @@ Its metadata:
 Close ports 5500 and 6661 to everyone who doesn't need them: whoever reaches 5500 can re-point fcc-node at another proxy, at any time, and 6661 has no authentication.
 A VPC's internal rules, such as the default network's `default-allow-internal`, open both to every other VM in it.
 
-Only AMD SEV machines on N2D live-migrate through Google's host maintenance, when set to migrate; Intel TDX machines end at every host maintenance, and come back as new machines.
+For a machine that survives Google's host maintenance, run AMD SEV on N2D, set to migrate; Intel TDX machines end at every host maintenance ([a TEE lives once](assumptions.md#a-tee-lives-once)).
 
 > **TODO:** the `gcloud` command that launches the VM: the machine type, the confidential compute type, the maintenance policy, the production image's project and family, and the service account with the roles it needs.
 > `GOVERNANCE_SIGNERS` holds commas, which `--metadata` splits on unless given another separator, as `gcloud topic escaping` describes.
@@ -90,11 +91,9 @@ From the initial owner, the first four steps the tooling README's [By hand](http
 ## 7. Keep it in production
 
 An availability check lasts one reward epoch: 6 hours on Coston and Coston2, 3.5 days on Songbird and Flare ([time](assumptions.md#time)).
-Renew it every period with a new availability check, whose proof `confirmAvailability` takes.
+Renew it every period with a new availability check, whose proof `confirmAvailability` takes: once it lapses, anyone can pause the machine.
 
 > **TODO:** the renewal's exact calls: whether it needs a new attestation first, `requestTeeAttestation`, as bringing a paused machine back does.
-
-A machine whose check lapsed stays in production until someone pauses it, which anyone may then do; after a longer lapse it can't be confirmed again.
 
 ## 8. Retire or replace it
 

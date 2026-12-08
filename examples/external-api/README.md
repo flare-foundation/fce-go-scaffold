@@ -36,7 +36,7 @@ When fewer than two sources answer, the final result is `status 0` with `error: 
 
 A caller sends `GET_PRICE` through `InstructionSender.getPrice(pair)`, paying at least `quoteFee(OP_TYPE_PRICES, OP_COMMAND_GET_PRICE)`; the contract keeps any excess.
 The results land on the TEE's proxy; [on chain](#on-chain) says how the final one gets to the contract.
-The TEE answers each instruction once: delivered again, it answers `error: instruction already answered`.
+fcc-node accepts each instruction once, and the TEE also answers each once per boot, so the operator can't have it fetch anew and submit the price it likes: delivered again, it answers `error: instruction already answered`.
 `GET_PRICE_DIRECT` is posted to the proxy, as the [template](../../template/README.md#my_direct_command) shows.
 Its answer is unsigned: fcc-proxy picks a direct action's id, so a signed answer could pass as an instruction's.
 
@@ -78,9 +78,6 @@ An answer to an older request than the stored price's is accepted, and not store
 The instruction id makes each signature good for one request, on one chain, at one contract: it arrives with the instruction, signed by the data providers, and the contract accepts it once.
 So the extension needs no chain id.
 `PRICES_PRICE_V1` keeps the signature from meaning anything else, such as one of fcc-node's own.
-
-The TEE answers each instruction once per boot.
-fcc-node accepts each instruction once, and the extension also refuses an id it answered, so the operator can't have it fetch anew and submit the price it likes.
 
 ### Limits
 

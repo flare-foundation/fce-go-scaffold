@@ -17,7 +17,7 @@ const (
 	statusOK      = 1
 	statusPending = 2
 	firstPartial  = 4
-	lastPartial   = 254 // fcc-proxy drops a 255 posted after any result
+	lastPartial   = 254 // 255 is fcc-proxy's declined status; it refuses one once any result exists
 )
 
 var (

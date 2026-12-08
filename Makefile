@@ -3,12 +3,12 @@ GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v
 
 MODULES := . launcher
 
-# sol/ and every extension's Foundry project; each runs forge soldeer install first, since forge build doesn't
+# sol/ and every Foundry project under contracts/ dirs; each runs forge soldeer install first, since forge build doesn't
 CONTRACTS := sol $(patsubst %/foundry.toml,%,$(wildcard */contracts/foundry.toml examples/*/contracts/foundry.toml))
 
-.PHONY: lint lint-go lint-sol test test-go test-sol tidy image repro builder drift
+.PHONY: lint lint-go lint-sol test test-go test-sol test-fork tidy image repro builder drift
 
-lint: lint-go lint-sol
+lint: lint-go lint-sol drift
 
 # config verify: run silently ignores unknown keys
 lint-go:
@@ -34,8 +34,12 @@ test-go:
 	done
 
 test-sol:
-	@# --force: a forge lint run by hand may have left artifacts without bytecode
-	@for c in $(CONTRACTS); do echo "$$c: forge test"; (cd $$c && forge soldeer install --quiet && forge test --force) || exit 1; done
+	@# --force: a forge lint run by hand may have left artifacts without bytecode; FCE_FORK_URL unset: no fork tests
+	@for c in $(CONTRACTS); do echo "$$c: forge test"; (cd $$c && forge soldeer install --quiet && env -u FCE_FORK_URL forge test --force) || exit 1; done
+
+# forge tests again, with the fork tests make test skips (examples/owners): on FCE_FORK_URL, Coston2 unless set; needs the network
+test-fork:
+	@for c in $(CONTRACTS); do echo "$$c: forge test on a fork"; (cd $$c && forge soldeer install --quiet && FCE_FORK_URL=$${FCE_FORK_URL:-https://coston2-api.flare.network/ext/C/rpc} forge test --force) || exit 1; done
 
 # every directory with cmd/extension, so a fork that deletes examples/ needs no edit here
 EXTENSIONS := $(patsubst %/cmd/extension/,%,$(wildcard */cmd/extension/ examples/*/cmd/extension/))

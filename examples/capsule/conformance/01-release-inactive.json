@@ -1,0 +1,12 @@
+{
+  "description": "refuses everything but ACTIVATE until the contract names this TEE the writer",
+  "channel": "instruction",
+  "opType": "CAPSULE",
+  "opCommand": "RELEASE",
+  "message": "0x0000000000000000000000000000000000000000000000000000000000000001",
+  "result": {
+    "status": 0,
+    "log": "error: not active",
+    "data": "0x"
+  }
+}

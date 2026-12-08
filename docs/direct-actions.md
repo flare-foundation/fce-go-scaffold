@@ -38,6 +38,8 @@ So the authorization travels in the payload:
 Either way, sign more than the data:
 
 - the TEE's address (its `teeId`), so a payload signed for one machine is refused by every other;
+- with [`pkg/persist`](../pkg/persist), whose state outlives the machine, the chain id, the contract and the epoch in place of the address, and a counter kept in the logged state, as the [attest example](../examples/attest/README.md#issue-and-revoke) does.
+  A handover drops uncommitted writes, counters with them, and the epoch keeps a lost action from replaying on the next writer;
 - the op pair, so a signature for one op can't authorize another.
 
 Where several keys must sign, count distinct signers and accept only low-s signatures, and never use a signature's bytes as an identifier: a signature has a second valid form.
@@ -54,7 +56,7 @@ So each direct action is one of:
 - **Protected against replay:** the payload carries what makes a second send fail.
   The direct example's `ROTATE` carries a counter, which must be above the last one accepted from that admin.
 
-Memory is enough to hold the counters, and no clock is needed.
+Without `pkg/persist`, memory is enough to hold the counters, and no clock is needed.
 A restarted TEE has a new key, so a new address, which payloads signed before don't name; and the launcher never restarts the extension without fcc-node.
 
 Some actions are idempotent because another system refuses the repeat: signing the same transaction twice gives the same transaction, and the chain's nonce lets it through only once.

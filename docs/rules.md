@@ -40,7 +40,7 @@ The wire rules are in full in the [extension contract](extension-contract.md), a
 |---|---|---|
 | Never name an op type starting with `F_`, and keep op names within 32 bytes. | library | [add an op](extension-guide.md#2-add-an-op) |
 | Give each op pair one channel, instructions or direct actions, never both, and take direct actions only for the ops meant for them. | library | [add an op](extension-guide.md#2-add-an-op) |
-| Decode your own payloads strictly: ABI only in its canonical encoding, JSON without unknown fields or anything after the value. | library (`pkg/payload`), the template's tests | [add an op](extension-guide.md#2-add-an-op) |
+| Decode your own payloads strictly: ABI only in its canonical encoding, JSON without unknown, miscased or repeated names or anything after the value. | library (`pkg/payload`), the template's tests | [add an op](extension-guide.md#2-add-an-op) |
 | Honour `ctx`: a handler past its deadline stops, instead of changing state whose result nobody gets. | doc only | [fast or long-running](extension-guide.md#4-fast-or-long-running) |
 | Synchronize shared state yourself: `/action` calls and `GET /state` overlap, and waiting for your locks counts against the deadline. | doc only | [add an op](extension-guide.md#2-add-an-op) |
 | Check a replay counter and record it, with the change it guards, in one critical section: two copies of one action can run at once. | doc only | [add an op](extension-guide.md#2-add-an-op) |
@@ -61,8 +61,9 @@ The wire rules are in full in the [extension contract](extension-contract.md), a
 |---|---|---|
 | Have the contract encode `msg.sender` into the payload when the extension needs the caller: fcc-node doesn't pass it. | doc only | [the entrypoint contract](contracts.md#2-the-entrypoint-contract) |
 | Have the contract number instructions where order matters: fcc-node accepts each once, but the operator can deliver one after a newer one. | doc only | [direct example](../examples/direct/README.md#set_admin) |
-| Authorize each direct action from its payload, signed over the TEE's address and the op pair: nothing says who posted it. | doc only | [who sent it](direct-actions.md#who-sent-it) |
+| Authorize each direct action from its payload, signed over the TEE's address and the op pair, or, with `pkg/persist`, over the chain id, the contract, the epoch and the op pair: nothing says who posted it. | doc only | [who sent it](direct-actions.md#who-sent-it) |
 | Make each direct action idempotent, or refuse it replayed: anyone who saw it can post it again, at any later time. | doc only | [replays](direct-actions.md#replays) |
+| With `pkg/persist`, keep what refuses a replay, such as counters, in the logged state, and sign the epoch: a handover drops uncommitted writes, counters with them, so an action signed for the deployment alone could be replayed on the next writer. | doc only | [attest example](../examples/attest/README.md#issue-and-revoke) |
 | Never answer a direct action under the tags `threshold` or `end`, which are the instructions'. | library, conformance (recommendation) | [conventions](extension-contract.md#conventions) |
 
 ## Keys and signatures
@@ -75,6 +76,7 @@ The wire rules are in full in the [extension contract](extension-contract.md), a
 | Build what a wallet key signs yourself, and check the key's type and the instruction's cosigners against the wallet's: fcc-node signs with any key the TEE holds. | doc only | [wallets example](../examples/wallets/README.md#in-the-tee) |
 | Have input a user encrypts on chain name its owner, and check it against the `msg.sender` the contract encodes: anyone can send a copy. | doc only | [the entrypoint contract](contracts.md#2-the-entrypoint-contract) |
 | Give input users encrypt on chain a fixed length, padding what varies: a ciphertext is as long as its plaintext, and public. | doc only | [direct example](../examples/direct/README.md#bid) |
+| Sign nothing with a `pkg/persist` storage wallet but what `pkg/persist` signs: its signature is the log's data key; decrypting with it is fine. | doc only | [`pkg/persist`](../pkg/persist/doc.go) |
 | Count an M-of-N authorization by distinct signers, accept only low-s signatures, and never use a signature's bytes as an identifier. | doc only | [who sent it](direct-actions.md#who-sent-it) |
 
 ## State
@@ -84,7 +86,9 @@ The wire rules are in full in the [extension contract](extension-contract.md), a
 | Report the zero state, a zero `stateVersion` and no bytes, unless the extension registers a state verifier contract: without one, the registry refuses any other. | doc only | [state](extension-guide.md#5-state) |
 | Name the state's encoding with `stateVersion`. | doc only | [state](extension-guide.md#5-state) |
 | Never let a state verifier revert, which blocks every availability check of the machine, and decide what it says to fcc-node's state-unavailable answer and to a machine that just booted. | doc only | [direct example](../examples/direct/README.md#state) |
-| Design for losing state: a restart wipes it and brings a new TEE identity, and each machine has its own. | doc only | [assumptions](assumptions.md#a-tee-lives-once) |
+| Design for losing state: a restart wipes it and brings a new TEE identity, and each machine has its own; or keep it with `pkg/persist`. | doc only | [assumptions](assumptions.md#a-tee-lives-once) |
+| With `pkg/persist`, change the state only through operations applied from the operation and the state alone, no clock, randomness or outside call: the next TEE replays them. | doc only | [capsule example](../examples/capsule/README.md) |
+| With `pkg/persist`, have someone commit the checkpoints writes answer, and freeze and commit before a handover: a write is durable only once a checkpoint covering it is committed in the contract's current `epoch()`, and only a freeze the writer answers stops it, not `setWriter`. | doc only | [capsule example](../examples/capsule/README.md#handover) |
 | Bind what results depend on into the signed result or the verified state when a contract configures each machine: an instruction may never arrive. | doc only | [direct example](../examples/direct/README.md#state) |
 
 ## Outside services

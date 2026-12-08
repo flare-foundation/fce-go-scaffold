@@ -8,6 +8,7 @@ The wire rules between fcc-node and the extension are in [extension-contract.md]
 | Path | What | Who edits it |
 |---|---|---|
 | `sol/src/ExtensionBase.sol` | the base every entrypoint contract inherits: extension id, sending, fees, owner | nobody in a fork; fixes come from upstream |
+| `sol/src/PersistentBase.sol` | `ExtensionBase` for an extension using `pkg/persist`: the storage wallet, the store's URL, the writer and its epochs, freezing, committing checkpoints; the [capsule](../examples/capsule/README.md) and [attest](../examples/attest/README.md) examples use it | nobody in a fork |
 | `sol/test/` | the base's own tests, and `MockFlareTeeManager`, which every extension's tests use | nobody in a fork |
 | `<ext>/contracts/` | the extension's own Foundry project | the extension's author |
 | `<ext>/contracts/src/` | the entrypoint contract, `InstructionSender` in the template | |
@@ -101,8 +102,10 @@ The deployer's key ends up owning two things, and the second matters more.
   - `withdraw(to)` sends the contract's whole balance, the collected project fees and any excess callers paid, to `to`.
     The owner decides where they go: `to` can be a contract that splits them, or one that runs a fee-distribution protocol.
   - Ownership moves in two steps (OpenZeppelin `Ownable2Step`): `transferOwnership(next)`, then `acceptOwnership()` from `next`.
+  - A `PersistentBase` contract's owner also holds `setStorageKey`, `setStoreUrl`, `setWriter` and `freeze` ([capsule example](../examples/capsule/README.md#handover)), and an extension's own owner calls go with the contract too.
   - `renounceOwnership()` leaves the contract without an owner for good: nobody can then change the project fee or withdraw.
     Unless the application wants exactly that, set the project fee to 0 and withdraw first.
+    On a `PersistentBase` contract it also ends every future writer handover: when the writer's machine dies, the log stops for good.
 - **The extension, in the registry.** Whoever called `ExtensionManager.register` owns it, and `fce deploy` registers with the deployer's key.
   It decides what code the extension's machines may run: it adds versions, any code hash, the test hash included, and disables them.
   It also re-points the extension to other contracts, sets its governance, emergency-pauses it, and allows machine owners.
@@ -111,6 +114,7 @@ The deployer's key ends up owning two things, and the second matters more.
   `next` can be a multisig or another contract, but must be on the platform's owner allowlist, unless governance allows every owner.
   Unlike the contract's, this ownership can't be renounced.
 - Secure the deployer's key, or move both, for example to a multisig, before production; the template's contract carries a `NOTE` saying so.
+  [owners.md](owners.md) shows how: to a Safe, or to a contract.
 
 ## 5. Lifecycle
 
@@ -151,9 +155,7 @@ INSTRUCTION_SENDER=0x… EXTENSION_ID=… forge script script/PostRegister.s.sol
 
 ## 6. Testing
 
-- `make test`: Go tests, then forge test for `sol/` and every extension.
-- `cd sol && forge test`: the shared base alone.
-- `cd template/contracts && forge test`: the template's contract alone.
+[Testing](testing.md) lists what runs the tests; `forge test` in `sol/` or in an extension's `contracts/` runs that project alone.
 
 `forge lint` builds without bytecode into the project's `out/` and `cache/`: afterwards `forge build` keeps those artifacts, `forge test` finds no tests and still passes, and `forge script` fails.
 Run `forge clean` after a `forge lint` of your own; `make lint` lints in a throwaway directory, and `make test` runs `forge test --force`.
@@ -176,7 +178,8 @@ Run `forge clean` after a `forge lint` of your own; `make lint` lints in a throw
 ## 8. Consuming results
 
 A result lands on the TEE's proxy, signed by the TEE; off chain, read it there.
-On chain, `_teeSigner(digest, signature)` checks a TEE's signature: it recovers the signer as the sign port signs, EIP-191 over `digest`, then asks FlareTeeManager that the signer is a production TEE of this extension (`getExtensionId`, `getTeeMachineStatus`) and that the extension isn't emergency-paused (`isExtensionEmergencyPaused`), and reverts otherwise.
+On chain, `_teeSigner(digest, signature)` checks a TEE's signature, and reverts if it fails.
+It recovers the signer as the sign port signs, EIP-191 over `digest`, then asks FlareTeeManager that the signer is a production TEE of this extension (`getExtensionId`, `getTeeMachineStatus`) and that the extension isn't emergency-paused (`isExtensionEmergencyPaused`).
 
 - **Sign a message of your own.**
   The extension builds it, opening with a tag of its own, and signs it with `SignTEE`; the contract recomputes it and passes its keccak256 to `_teeSigner`.
@@ -203,7 +206,7 @@ Each machine answers at its own proxy, signed with its own key, and the platform
 - Every answer is public, so a contract that accepts any single one lets whoever submits choose among them.
   Where one machine must not decide, require answers from several distinct TEEs.
 - The [wallets example](../examples/wallets/README.md) sends to every TEE holding a copy of a wallet's one key; each signs the same transaction, so any answer will do.
-  A wallet with several keys needs answers from several proxies, combined; the example requires one-key wallets, and can't run on a chain until fce sets up wallets.
+  A wallet with several keys needs answers from several proxies, combined; the example requires one-key wallets.
 
 ## 10. State verifiers
 

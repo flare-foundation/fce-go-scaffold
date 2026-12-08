@@ -44,19 +44,19 @@ contract InstructionSenderTest is Test {
         manager.setProject(
             PROJECT, projectOwner, manager.EXTENSION_ID(), sender.KEY_TYPE_EVM(), sender.SIGNING_ALGO_ECDSA()
         );
-        setWallet(IWalletManager.WalletStatus.PRODUCTION, new address[](0), 0);
-        manager.setWalletKey(WALLET, 0, one(tee));
+        _setWallet(IWalletManager.WalletStatus.PRODUCTION, new address[](0), 0);
+        manager.setWalletKey(WALLET, 0, _one(tee));
         vm.prank(projectOwner);
         sender.setSigner(WALLET, signer);
         vm.deal(signer, 1 ether);
         vm.deal(stranger, 1 ether);
     }
 
-    function setWallet(IWalletManager.WalletStatus _status, address[] memory _cosigners, uint64 _threshold) internal {
+    function _setWallet(IWalletManager.WalletStatus _status, address[] memory _cosigners, uint64 _threshold) internal {
         manager.setWallet(WALLET, PROJECT, _status, _cosigners, _threshold, 1);
     }
 
-    function transfer(uint256 _chainId) internal pure returns (InstructionSender.Transaction memory) {
+    function _transfer(uint256 _chainId) internal pure returns (InstructionSender.Transaction memory) {
         return InstructionSender.Transaction({
             chainId: _chainId,
             to: address(0xB0B),
@@ -69,7 +69,7 @@ contract InstructionSenderTest is Test {
     }
 
     // the Go side's call(): a contract call on Coston2
-    function call() internal pure returns (InstructionSender.Transaction memory) {
+    function _call() internal pure returns (InstructionSender.Transaction memory) {
         return InstructionSender.Transaction({
             chainId: 114,
             to: address(0xC0DE0),
@@ -81,12 +81,12 @@ contract InstructionSenderTest is Test {
         });
     }
 
-    function sign(InstructionSender.Transaction memory _transaction) internal returns (bytes32 _id, uint64 _nonce) {
+    function _sign(InstructionSender.Transaction memory _transaction) internal returns (bytes32 _id, uint64 _nonce) {
         vm.prank(signer);
         return sender.signTransaction{ value: fee }(WALLET, _transaction);
     }
 
-    function sentNonce() internal view returns (uint64 _nonce) {
+    function _sentNonce() internal view returns (uint64 _nonce) {
         (,, _nonce,) = abi.decode(manager.sentMessage(), (bytes32, uint64, uint64, InstructionSender.Transaction));
     }
 
@@ -94,10 +94,10 @@ contract InstructionSenderTest is Test {
     // fixtures', from the same fields as the Go side, each the first transaction on its chain.
     function test_MatchesTheFixtures() public {
         string[2] memory names = ["../conformance/1-sign-transfer.json", "../conformance/2-sign-call.json"];
-        InstructionSender.Transaction[2] memory transactions = [transfer(31337), call()];
+        InstructionSender.Transaction[2] memory transactions = [_transfer(31337), _call()];
         for (uint256 i; i < names.length; ++i) {
             string memory fixture = vm.readFile(names[i]);
-            sign(transactions[i]);
+            _sign(transactions[i]);
             (bytes32 opType, bytes32 opCommand,,,) = manager.sent();
             assertEq(opType, opName(vm.parseJsonString(fixture, ".opType")));
             assertEq(opCommand, opName(vm.parseJsonString(fixture, ".opCommand")));
@@ -109,35 +109,35 @@ contract InstructionSenderTest is Test {
         address[] memory cosigners = new address[](2);
         cosigners[0] = makeAddr("cosigner0");
         cosigners[1] = makeAddr("cosigner1");
-        setWallet(IWalletManager.WalletStatus.PRODUCTION, cosigners, 2);
+        _setWallet(IWalletManager.WalletStatus.PRODUCTION, cosigners, 2);
 
         // the instruction id is the mock's, unchecked
         vm.expectEmit(false, true, true, true, address(sender));
         emit InstructionSender.TransactionSent(bytes32(0), WALLET, 31337, 0);
-        (bytes32 id, uint64 nonce) = sign(transfer(31337));
+        (bytes32 id, uint64 nonce) = _sign(_transfer(31337));
         assertNotEq(id, bytes32(0));
         assertEq(nonce, 0);
 
         (bytes32 opType, bytes32 opCommand,, uint64 threshold, address claimBack) = manager.sent();
         assertEq(opType, sender.OP_TYPE_WALLETS());
         assertEq(opCommand, sender.OP_COMMAND_SIGN_TRANSACTION());
-        assertEq(manager.sentTeeIds(), one(tee));
+        assertEq(manager.sentTeeIds(), _one(tee));
         assertEq(manager.sentCosigners(), cosigners);
         assertEq(threshold, 2);
         assertEq(claimBack, signer);
-        assertEq(manager.sentMessage(), abi.encode(WALLET, uint64(0), uint64(0), transfer(31337)));
+        assertEq(manager.sentMessage(), abi.encode(WALLET, uint64(0), uint64(0), _transfer(31337)));
     }
 
     // One key is one address on every chain, and each chain counts its own nonce.
     function test_NumbersPerWalletAndChain() public {
-        (, uint64 nonce) = sign(transfer(31337));
+        (, uint64 nonce) = _sign(_transfer(31337));
         assertEq(nonce, 0);
-        (, nonce) = sign(transfer(31337));
+        (, nonce) = _sign(_transfer(31337));
         assertEq(nonce, 1);
-        assertEq(sentNonce(), 1);
-        (, nonce) = sign(transfer(114));
+        assertEq(_sentNonce(), 1);
+        (, nonce) = _sign(_transfer(114));
         assertEq(nonce, 0);
-        assertEq(sentNonce(), 0);
+        assertEq(_sentNonce(), 0);
 
         assertEq(sender.nextNonce(WALLET, 31337), 2);
         assertEq(sender.nextNonce(WALLET, 114), 1);
@@ -145,10 +145,10 @@ contract InstructionSenderTest is Test {
     }
 
     function test_ReplaceTransaction() public {
-        sign(transfer(31337));
-        sign(transfer(31337));
+        _sign(_transfer(31337));
+        _sign(_transfer(31337));
 
-        InstructionSender.Transaction memory bumped = transfer(31337);
+        InstructionSender.Transaction memory bumped = _transfer(31337);
         bumped.maxFeePerGas = 4 gwei;
         vm.prank(signer);
         sender.replaceTransaction{ value: fee }(WALLET, 0, bumped);
@@ -161,7 +161,7 @@ contract InstructionSenderTest is Test {
         // numbered on 31337 only
         vm.prank(signer);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.NotNumberedYet.selector, 0));
-        sender.replaceTransaction{ value: fee }(WALLET, 0, transfer(114));
+        sender.replaceTransaction{ value: fee }(WALLET, 0, _transfer(114));
 
         vm.prank(stranger);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.OnlySigner.selector, WALLET));
@@ -177,15 +177,15 @@ contract InstructionSenderTest is Test {
         assertEq(sender.quoteSignTransaction(WALLET), 2 * fee);
 
         vm.prank(signer);
-        sender.signTransaction{ value: 2 * fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: 2 * fee }(WALLET, _transfer(31337));
         assertEq(manager.sentTeeIds(), both);
         assertEq(manager.sentValue(), 2 * fee);
 
         // a holder out of production gets nothing
         manager.setTee(otherTee, manager.EXTENSION_ID(), IMachineManager.TeeStatus.SUSPENDED);
         assertEq(sender.quoteSignTransaction(WALLET), fee);
-        sign(transfer(31337));
-        assertEq(manager.sentTeeIds(), one(tee));
+        _sign(_transfer(31337));
+        assertEq(manager.sentTeeIds(), _one(tee));
     }
 
     function test_QuoteSignTransaction() public {
@@ -203,14 +203,14 @@ contract InstructionSenderTest is Test {
 
         vm.prank(signer);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.OnlySigner.selector, WALLET));
-        sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
 
         // the zero address stops it
         vm.prank(projectOwner);
         sender.setSigner(WALLET, address(0));
         vm.prank(stranger);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.OnlySigner.selector, WALLET));
-        sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
     }
 
     function test_RevertWhen_NotTheProjectOwner() public {
@@ -230,14 +230,14 @@ contract InstructionSenderTest is Test {
     function test_RevertWhen_NotTheSigner() public {
         vm.prank(stranger);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.OnlySigner.selector, WALLET));
-        sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
         assertEq(sender.nextNonce(WALLET, 31337), 0, "a refused call takes no number");
     }
 
     function test_RevertWhen_NoChainId() public {
         vm.prank(signer);
         vm.expectRevert(InstructionSender.ChainIdRequired.selector);
-        sender.signTransaction{ value: fee }(WALLET, transfer(0));
+        sender.signTransaction{ value: fee }(WALLET, _transfer(0));
     }
 
     function test_RevertWhen_AnotherExtensionsWallet() public {
@@ -246,7 +246,7 @@ contract InstructionSenderTest is Test {
         );
         vm.prank(signer);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.NotThisExtension.selector, WALLET));
-        sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
     }
 
     function test_RevertWhen_NotAnEvmSigningKey() public {
@@ -255,7 +255,7 @@ contract InstructionSenderTest is Test {
             manager.setProject(PROJECT, projectOwner, manager.EXTENSION_ID(), kinds[i][0], kinds[i][1]);
             vm.prank(signer);
             vm.expectRevert(abi.encodeWithSelector(InstructionSender.NotAnEvmSigningKey.selector, WALLET));
-            sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+            sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
         }
     }
 
@@ -263,25 +263,25 @@ contract InstructionSenderTest is Test {
         IWalletManager.WalletStatus[2] memory statuses =
             [IWalletManager.WalletStatus.INITIALIZED, IWalletManager.WalletStatus.PAUSED];
         for (uint256 i; i < statuses.length; ++i) {
-            setWallet(statuses[i], new address[](0), 0);
+            _setWallet(statuses[i], new address[](0), 0);
             vm.prank(signer);
             vm.expectRevert(abi.encodeWithSelector(InstructionSender.WalletNotInProduction.selector, WALLET));
-            sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+            sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
         }
     }
 
     function test_RevertWhen_NotOneKey() public {
-        manager.setWalletKey(WALLET, 1, one(otherTee));
+        manager.setWalletKey(WALLET, 1, _one(otherTee));
         vm.prank(signer);
         vm.expectRevert(abi.encodeWithSelector(InstructionSender.NotOneKey.selector, WALLET, 2));
-        sender.signTransaction{ value: 2 * fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: 2 * fee }(WALLET, _transfer(31337));
     }
 
     function test_RevertWhen_NoHolderInProduction() public {
         manager.setTee(tee, manager.EXTENSION_ID(), IMachineManager.TeeStatus.SUSPENDED);
         vm.prank(signer);
         vm.expectRevert(IWalletKeyManager.ThresholdNotMet.selector);
-        sender.signTransaction{ value: fee }(WALLET, transfer(31337));
+        sender.signTransaction{ value: fee }(WALLET, _transfer(31337));
     }
 
     // Both env variables live in this one test: tests run in parallel and share the environment.
@@ -324,7 +324,7 @@ contract InstructionSenderTest is Test {
         p.run(); // re-running with the same id changes nothing
     }
 
-    function one(address _teeId) internal pure returns (address[] memory _ids) {
+    function _one(address _teeId) internal pure returns (address[] memory _ids) {
         _ids = new address[](1);
         _ids[0] = _teeId;
     }

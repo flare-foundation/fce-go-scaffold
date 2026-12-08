@@ -10,11 +10,11 @@ So anyone can check a registered hash by rebuilding it from source; the images a
 You need the extension's repository, Docker with buildx, and network access to the base images and the Go module proxy.
 
 1. Check out the commit that was registered.
-   `fce add-version` records it with each version in `<extension directory>/deployments/<chain>.json`, unless the version is a test one or was built from uncommitted changes, and `fce status` shows it.
+   `fce add-version`, with the tooling repo's CLI, records it with each version in `<extension directory>/deployments/<chain>.json`, unless the version is a test one or was built from uncommitted changes, and `fce status` shows it.
 2. Run `make image`.
    It prints each extension's digest, e.g. `template: fce/template sha256:…`.
 3. Compare the digest with the code hashes registered on the chain for the extension.
-   `fce status -chain <network> <extension directory>`, with the tooling repo's CLI, lists them, using the deployment record the fork keeps in `<extension directory>/deployments/`.
+   `fce status -chain <network> <extension directory>` lists them.
 
 The same digest means the image the TEE runs was built from that commit.
 If it differs, run `make repro`, which builds twice without cache.

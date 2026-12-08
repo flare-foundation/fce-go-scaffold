@@ -14,9 +14,7 @@ Fork the scaffold, then work in [`template/`](../template):
 - `template/conformance/`: golden fixtures for your ops.
 - `template/contracts/`: the entrypoint contract, which sends your instructions; see [contracts.md](contracts.md).
 
-Change the template; leave the shared parts alone: `pkg/`, `sol/`, `conformance/`, `internal/`, `launcher/`, `docs/`, `fce-version`, `REPRODUCIBILITY.md`, the `Makefile`, `.golangci.yml`, `renovate.json5`, and the agent files.
-A fork gets fixes to them by merging upstream, and local edits there make those merges conflict.
-If you need a change in a shared part, propose it upstream.
+Change the template; leave the [shared parts](fork.md#what-is-yours) untouched, and propose changes to them upstream.
 
 Renaming the module path is optional: imports of `pkg/` resolve inside the module, so a fork builds without it.
 [Forking](fork.md) shows the renames, and how to merge upstream.
@@ -71,7 +69,7 @@ func getPrice(ctx context.Context, i *instruction.DataFixed) ([]byte, extension.
   `threshold` and `end` stay the instructions' tags: `extension.WithDirectTags` ignores them.
 - Decode your own payloads strictly, with [`pkg/payload`](../pkg/payload).
   `payload.DecodeABI` accepts only the canonical encoding: go-ethereum's decoder alone accepts trailing bytes, dirty padding, out-of-range integers, and offsets that point anywhere, even at one region many times over, which can exhaust memory.
-  `payload.DecodeJSON` refuses unknown fields and anything after the value.
+  `payload.DecodeJSON` refuses unknown, miscased or repeated names, invalid UTF-8, and anything after the value.
   Their errors never quote the payload.
 - The library doesn't serialize calls.
   An instruction, a direct action and `GET /state` can run at the same time; synchronize shared state yourself.
@@ -150,6 +148,7 @@ s.RegisterStateFunc(func(ctx context.Context) (common.Hash, []byte, error) {
   At each availability check the verifier decides whether the machine may stay in production; a machine whose state it refuses can be suspended by anyone.
   The [direct example](../examples/direct/README.md) reports the admin its contract set, and the contract, as the verifier, checks it.
 - State lives in memory: a restart wipes it, and each machine has its own.
+  [`pkg/persist`](../pkg/persist) keeps it beyond the TEE, as the [capsule example](../examples/capsule/README.md) shows: a log of its operations, encrypted to an outside store, which the next TEE reads back.
 - The state function has the same deadline as a handler, and the response is capped at 10 MiB.
 
 ## 6. The TEE key and wallet keys
@@ -193,14 +192,9 @@ plain, err := tee.DecryptWallet(ctx, walletID, keyID, ciphertext) // ECIES with 
 - `go test ./template/...`: handler tests, and the fixtures are current.
 - `go test ./template/internal/app -update`: rewrite the fixtures after changing them.
 - `make lint test`: the linters, and the Go and forge tests.
-- Test a handler by calling it directly with a `DataFixed` or a `DirectInstruction`, as the template's tests do; the envelope is the library's job.
-- `internal/app/fixtures_test.go` builds the fixtures from Go values, and `golden.Check`, from the shared `internal/golden`, compares them with the committed files.
-  Without `-update` it fails when a committed fixture is missing, extra or out of date.
-  Either way it fails on a fixture set the runner would refuse, such as one op pair on both channels.
-- `fce conformance ./template`, with `fce` the tooling repo's CLI, builds the binary and checks it from the outside: your fixtures, then the rules every extension follows.
-- If you deviate from a recommendation on purpose, add `fce-i-know-what-im-doing` to the extension's directory, with the reason as its text; `fce` then warns instead of failing, and prints the reason.
-- The contract's forge tests read the instruction fixtures, so the contract and the handler can't drift apart; see [contracts.md](contracts.md).
-- [Testing](testing.md) covers every layer, and what to run before a change lands.
+- `fce conformance ./template`, with the tooling repo's CLI: checks the binary from the outside, your fixtures, then the rules every extension follows.
+
+[Testing](testing.md) covers every layer, and what to run before a change lands.
 
 ## 8. Your own environment variables
 

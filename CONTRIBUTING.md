@@ -15,8 +15,7 @@ In the issue, answer the following questions:
 - Why is it an issue?
 - How do you propose to change it?
 
-If your fork needs a change in a shared part (`pkg/`, `sol/`, `launcher/`, `conformance/`, `internal/`, `docs/`, `fce-version`, `REPRODUCIBILITY.md`, the `Makefile`, `.golangci.yml`, `renovate.json5`, or the agent files), propose it here instead of editing it in the fork.
-Forks get library fixes by merging upstream, and local edits there can make those merges conflict.
+If your fork needs a change in a [shared part](docs/fork.md#what-is-yours), propose it here instead of editing it in the fork.
 
 ### Pull request
 
@@ -39,40 +38,14 @@ The request must:
 
 ## Setting the environment
 
-Use the Go version specified in [go.mod](go.mod) or newer, and have gcc and Foundry 1.7.1 or newer installed.
-`make lint` and `make test` also run forge for `sol/` and every extension's contracts.
-The image targets, `make image` and `make repro`, need Docker with buildx; they create a pinned BuildKit builder on first use.
-Conformance and the image checks run with `fce`, the CLI of the [tooling repo](https://github.com/flare-foundation/fce-tooling), at a version `fce-version` names; install it as that repo's README says.
-`fce-version` holds a version prefix such as `v0.1`, and `fce` refuses a scaffold that names another.
-Raise it when a change needs a newer `fce`, for example a launcher flag the image checks must read.
+Install what [README.md](README.md#requirements) lists.
+Its [Development](README.md#development) section lists the `make` targets and the `fce` commands, and [Testing](docs/testing.md#before-a-change-lands) what to run before a pull request.
+Run the `make` targets from the root: they cover both Go modules, the root and `launcher/`; [Go tests](docs/testing.md#go-tests) says what a plain `go test ./...` misses, and why every test runs with cgo off and on.
+The Makefile pins golangci-lint and runs it with `go run`, so there is nothing to install.
+The image targets create a pinned BuildKit builder on first use.
+
+`fce-version` names the `fce` version the scaffold works with, such as `v0.0.3`, and `fce` refuses a scaffold that names another.
+Both repos are tagged v0.0.x, where any release may break compatibility, so each scaffold release names the `fce` release it was tested with.
 The scaffold's own extensions follow every recommendation: none has an `fce-i-know-what-im-doing` file, and the checks run without `-i-know-what-im-doing`.
 The scaffold commits no deployment records, `<extension>/deployments/*.json`: every fork would inherit them, and `fce` would take the scaffold's deployment for the fork's.
 Each example's `Dockerfile` equals `template/Dockerfile` outside its `# per extension:` blocks, and `make drift` checks it: a change to the template's goes into every example's.
-
-The repo has two Go modules, the root and `launcher/`.
-Run the `make` targets from the root: they cover both, while a plain `go test ./...` skips `launcher/`.
-
-`make test` runs every test twice, with `CGO_ENABLED=0` and with `CGO_ENABLED=1`.
-The second run uses the race detector, which needs cgo.
-The image builds the extension and the launcher without cgo, while `go test` uses cgo wherever gcc is installed, and some dependencies behave differently between the two.
-
-Tidy the dependencies:
-
-```bash
-make tidy
-```
-
-Run all tests:
-
-```bash
-make test
-```
-
-Run the linters:
-
-```bash
-make lint
-```
-
-The Makefile pins golangci-lint and runs it with `go run`, so there is nothing to install.
-`make lint` also fails if a module's `go.mod` or `go.sum` needs `make tidy`.

@@ -106,13 +106,13 @@ var decimalRE = regexp.MustCompile(`^[0-9]{1,20}(\.[0-9]{1,30})?$`)
 // decimals; digits past them are dropped.
 func parsePrice(s string) (*big.Int, error) {
 	if !decimalRE.MatchString(s) {
-		return nil, fmt.Errorf("price %q is not a decimal", s)
+		return nil, errors.New("price not a decimal")
 	}
 	whole, frac, _ := strings.Cut(s, ".")
 	frac = (frac + strings.Repeat("0", decimals))[:decimals]
-	n, ok := new(big.Int).SetString(whole+frac, 10)
-	if !ok || n.Sign() <= 0 {
-		return nil, fmt.Errorf("price %q is not positive", s)
+	n, _ := new(big.Int).SetString(whole+frac, 10) // the regexp leaves only digits
+	if n.Sign() == 0 {
+		return nil, errors.New("price not positive")
 	}
 	return n, nil
 }
