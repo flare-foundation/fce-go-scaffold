@@ -26,8 +26,7 @@ var (
 const nonceSize = 12 // AES-GCM's standard nonce, random per record
 
 var (
-	// keyArgs is what the wallet key signs to derive an epoch's data key:
-	// abi.encode(keyTag, chainId, contract, walletId, keyId, epoch).
+	// keyArgs is what the wallet key signs to derive an epoch's data key.
 	keyArgs = abi.Arguments{
 		{Name: "tag", Type: abiType("bytes32")},
 		{Name: "chainId", Type: abiType("uint256")},
@@ -36,7 +35,7 @@ var (
 		{Name: "keyId", Type: abiType("uint64")},
 		{Name: "epoch", Type: abiType("uint64")},
 	}
-	// recordArgs is a stored record: abi.encode(epoch, seq, prev, nonce, ciphertext).
+	// recordArgs is a stored record.
 	recordArgs = abi.Arguments{
 		{Name: "epoch", Type: abiType("uint64")},
 		{Name: "seq", Type: abiType("uint64")},
@@ -44,7 +43,7 @@ var (
 		{Name: "nonce", Type: abiType("bytes")},
 		{Name: "ciphertext", Type: abiType("bytes")},
 	}
-	// adArgs is a record's authenticated data: abi.encode(recordTag, chainId, contract, epoch, seq, prev).
+	// adArgs is a record's authenticated data.
 	adArgs = abi.Arguments{
 		{Name: "tag", Type: abiType("bytes32")},
 		{Name: "chainId", Type: abiType("uint256")},
@@ -53,8 +52,7 @@ var (
 		{Name: "seq", Type: abiType("uint64")},
 		{Name: "prev", Type: abiType("bytes32")},
 	}
-	// checkpointMsgArgs is what the TEE signs for a checkpoint, the contract's checkpointDigest preimage:
-	// abi.encode(checkpointTag, chainId, contract, epoch, seq, head).
+	// checkpointMsgArgs is the preimage of the contract's checkpointDigest.
 	checkpointMsgArgs = abi.Arguments{
 		{Name: "tag", Type: abiType("bytes32")},
 		{Name: "chainId", Type: abiType("uint256")},
@@ -76,10 +74,8 @@ type record struct {
 	Ciphertext []byte
 }
 
-// dataKey derives an epoch's data key: keccak256 of the wallet key's signature
-// over keyArgs. The signature never leaves the TEE, so only a TEE holding the
-// wallet key gets the key. It relies on the wallet key signing
-// deterministically, as fcc-node's ECDSA does (RFC 6979).
+// dataKey derives epoch's data key: keccak256 of the wallet key's signature
+// over keyArgs. It needs deterministic signing, as fcc-node's ECDSA does (RFC 6979).
 func dataKey(ctx context.Context, keys Keys, dep Deployment, epoch uint64) ([]byte, error) {
 	msg, err := keyArgs.Pack(keyTag, chainID(dep), dep.Contract, dep.WalletID, dep.KeyID, epoch)
 	if err != nil {

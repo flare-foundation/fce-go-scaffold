@@ -95,8 +95,6 @@ Before the writer's machine goes:
 
 Freezing and committing need the writer still in production, its availability check current, and the extension not emergency-paused: otherwise neither goes through, and the seals after the last committed checkpoint are lost.
 So commit often.
-A writer that went without a freeze loses the seals after the last committed checkpoint: anyone sends them again, with `resendSeal`.
-While the next TEE reads the log back, it refuses seals, and their fees aren't refunded: send them again once it has answered.
 An old writer can't be brought back to write over the log: a TEE refuses an activation that isn't newer than the last it saw, and the contract commits only the current writer's checkpoints, in the current epoch.
 
 ## The store

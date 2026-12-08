@@ -61,7 +61,8 @@ The commands run in `examples/owners/contracts`, and [its README](../examples/ow
 3. Each signer runs `SafeTx.approve` for `confirmOwnership(extensionId)` on FlareTeeManager, until the Safe's threshold; anyone then runs `SafeTx.exec`.
 4. The same for `acceptOwnership()` on the extension's contract.
 
-From then on the Safe makes the owner's calls, such as `addTeeVersion` for a new version, through `SafeTx` with the call's calldata (`cast calldata`), and `fce add-version`, `fce governance` and `fce disable-version` no longer work from the deployer, nor `fce wallet` on an extension whose wallets it hasn't enabled yet.
+From then on the Safe makes the owner's calls through `SafeTx`, with the call's calldata (`cast calldata`), such as `addTeeVersion` for a new version.
+`fce add-version`, `fce governance` and `fce disable-version` no longer work from the deployer, nor `fce wallet` on an extension whose wallets aren't enabled yet.
 
 ## 5. Handing a project to a Safe
 

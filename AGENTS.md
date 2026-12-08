@@ -7,11 +7,12 @@ Humans start at [README.md](README.md).
 
 The FCC extension scaffold, or a fork of it.
 Developers fork the scaffold to build a Flare Confidential Compute extension.
-The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions, for development and testing, not for operating one in production: there a Safe or a contract holds the extension's roles, as [docs/owners.md](docs/owners.md) describes.
+The separate [tooling repo](https://github.com/flare-foundation/fce-tooling) deploys and registers extensions for development and testing, not for operating one in production.
+In production, a Safe or a contract holds the extension's roles, as [docs/owners.md](docs/owners.md) describes.
 [docs/production.md](docs/production.md) drafts running a machine in production.
 
 > **Work in progress.**
-> So far the Go library, the template with its contract and Dockerfile, five examples (`examples/direct`, `examples/external-api`, `examples/wallets`, `examples/capsule`, `examples/attest`), the owners contracts (`examples/owners`), the shared contract base, the conformance fixture format, the launcher and the docs exist; conformance and the image checks run with `fce`, the tooling repo's CLI, which also deploys and registers extensions on a chain, runs test machines of them, sets up wallets on those or on other machines of the extension, copies wallet keys between them, and sends them instructions and direct actions; restoring a wallet key from the data providers' backup comes later.
+> Restoring a wallet key from the data providers' backup comes later.
 
 ## Building an extension
 
@@ -21,13 +22,20 @@ Start in `template/internal/app`: the op constants, the handlers and their tests
 A fork changes the template: its ops, handlers and state, its tests and fixtures, its README, and the lines its Dockerfile marks `# per extension:`.
 After changing a fixture, run `go test ./template/internal/app -update`.
 Its contract is in `template/contracts`, a Foundry project: the entrypoint contract, its scripts and its tests.
-`examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand, such as `examples/direct` for direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier, `examples/external-api` for calling outside services, long-running results and a signed result a contract checks, `examples/wallets` for wallet keys: signing EVM transactions for a signer the wallet's project owner names, or `examples/capsule` for state that outlives the TEE: SQLite in memory, logged encrypted to an outside store with `pkg/persist`, and read back by the next TEE, or `examples/attest` for direct actions into that log and answers a contract takes once they rest on committed state.
+`examples/` holds small extensions, laid out as the template, most showing more than one concept; read the one for the concept at hand:
+
+- `examples/direct`: direct actions, secrets, a hidden auction users bid in through the contract, instructions arriving out of order, and a state verifier.
+- `examples/external-api`: calling outside services, long-running results, and a signed result a contract checks.
+- `examples/wallets`: wallet keys, signing EVM transactions for a signer the wallet's project owner names.
+- `examples/capsule`: state that outlives the TEE: SQLite in memory, logged encrypted to an outside store with `pkg/persist`, and read back by the next TEE.
+- `examples/attest`: direct actions into the `pkg/persist` log, and answers a contract takes once they rest on committed state.
+
 `examples/owners` is no extension: contracts and scripts that hand an extension's roles to a Safe or a contract; [docs/owners.md](docs/owners.md) explains them.
 None of the examples is production-ready or audited: they show concepts, and each README's warning says what it leaves out; never present one as ready to deploy.
 
 ## Shared parts
 
-Unless the task is to change the scaffold itself, leave these untouched:
+Unless the task is to change the scaffold itself, leave these untouched; [docs/fork.md](docs/fork.md#what-is-yours) says what else is the fork's own:
 
 - `pkg/`: the Go library every extension uses.
   - `pkg/extension` serves the extension's API to fcc-node: a handler per op pair, answering at once or through a background job.
@@ -72,6 +80,8 @@ fce wallet -chain coston2 -account <name> ./examples/wallets                    
 fce send -chain coston2 -account <name> ./template 'myCommand(bytes)' 0x1234    # call the contract and wait for the result
 fce direct -chain coston2 ./template MY_EXTENSION MY_DIRECT_COMMAND 0x…          # a direct action to that machine
 ```
+
+`fce run -name` starts a second machine of the extension, and `fce wallet restore` copies a wallet key to it.
 
 `fce deploy`, `add-version`, `governance`, `disable-version`, `run`, `stop`, `wallet` and `send` send transactions; on a live chain, run them only when the developer asks.
 

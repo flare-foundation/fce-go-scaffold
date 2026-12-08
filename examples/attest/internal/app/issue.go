@@ -129,9 +129,8 @@ func (a *attest) attested(o operation) ([]byte, extension.Run, error) {
 	return a.write(o, answer)
 }
 
-// open authorizes an attestation and decrypts it: only an allowed issuer's,
-// signed for the current epoch with a counter above its last, gets decrypted.
-// The epoch is checked here only: a logged operation replays in any epoch.
+// open authorizes an attestation, then decrypts it. The epoch is checked here
+// only: a logged operation replays in any epoch.
 func (a *attest) open(ctx context.Context, msg []byte, cmd op.Command) (common.Address, uint64, []byte, error) {
 	var m attestMessage
 	if err := payload.DecodeJSON(msg, &m); err != nil {

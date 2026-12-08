@@ -233,12 +233,9 @@ func (st *state) openBid(ctx context.Context, ciphertext []byte, round uint64, b
 	return amount, nil
 }
 
-// end closes a round and names its winner, signed for the contract's
-// submitResult. It answers only once it has the start and every bid the
-// contract numbered: a bid withheld, lost or still on its way shows as a
-// refusal, never as a result without it. It answers
-// abi.encode(round, bids, winner, amount, signature), the same every time;
-// with no valid bid, the winner and the amount are zero.
+// end closes a round and names its winner, signed for submitResult, once it
+// has the start and every bid the contract numbered. It answers the same every
+// time; zero winner and amount without a valid bid.
 func (st *state) end(ctx context.Context, i *instruction.DataFixed) ([]byte, extension.Run, error) {
 	var p struct {
 		Round uint64

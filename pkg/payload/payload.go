@@ -26,10 +26,8 @@ var (
 
 // DecodeABI decodes b, encoded as args, into v: a pointer to a struct with a
 // field per argument, matched as abi.Arguments.Copy matches them, or, for a
-// single argument, to its value. go-ethereum's decoder alone accepts trailing
-// bytes, dirty padding and offsets that point anywhere, even at one region
-// many times over; DecodeABI decodes with go-flare-common's abicoder, which
-// checks the layout before decoding. On error, v is unchanged.
+// single argument, to its value. It refuses trailing bytes, dirty padding and
+// non-canonical or aliased offsets. On error, v is unchanged.
 func DecodeABI[T any](args abi.Arguments, b []byte, v *T) error {
 	err := abicoder.DecodeArgumentsTo(args, b, v)
 	switch {

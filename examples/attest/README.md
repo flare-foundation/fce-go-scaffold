@@ -119,14 +119,13 @@ If fcc-node delivered an `ASK` twice, two answers could exist, and the first sub
 - **Issuers.** An issuer can attest anything; the owner trusts them, and only removes them.
 - **Public questions.** The question asked, subject, name and value, is public; only the attested values stay inside.
   A run of questions can find a value by guessing: ask only what a consumer needs, of a value with few guesses worth trying.
-- **Snapshots.** An answer holds at its position, which the contract records: a later revocation doesn't change it, submitted or not.
+- **Snapshots.** An answer holds as of its `seq`, as [On chain](#on-chain) describes.
 - **Uncommitted changes.** A write is safe once committed; until then a handover loses it.
   The owner calls `setIssuer` again, with a new nonce; an issuer signs its attestation again for the new epoch, and may reuse the lost counter.
-- **Handovers.** A direct action in flight during a handover is refused, by the frozen writer or, signed for the old epoch, by the next one: its issuer signs it again for the new epoch.
+- **Handovers.** A direct action in flight during a handover is refused, by the frozen writer or the next one: its issuer signs it again for the new epoch.
 - **One writer.** Every write and answer goes through one TEE; its operator can withhold them.
 - **Reads wait.** A write holds the log while the store takes its record; with a slow store, an answer can miss fcc-node's 2 s.
-- **Counters.** An issuer sends one attestation at a time: a counter below one already taken is refused.
-  A refused one leaves its counter free, and a copy posted later in the same epoch may pass once the state allows it: the issuer's next attestation takes a counter above it, which voids it.
+- **Counters.** A refused attestation leaves its counter free, and a copy posted later in the same epoch may pass once the state allows it: the issuer's next attestation takes a counter above it, which voids it.
 
 ## Testing
 

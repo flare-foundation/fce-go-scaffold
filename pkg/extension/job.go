@@ -34,11 +34,9 @@ type Progress struct {
 	done   bool
 }
 
-// Post posts data as the job's next partial result, status 4 upward.
-// Statuses end at 254, fcc-proxy keeping 255 for a declined instruction, so a
-// job has 251 partials; Post errors beyond.
-// It blocks until the node takes the result; after the post window, ctx's end
-// or server shutdown, the partial is dropped and logged, and Post returns the error.
+// Post posts data as the job's next partial result; statuses run 4–254, and
+// Post errors beyond. It blocks until the node takes it; on the post window,
+// ctx's end or shutdown the partial is dropped, logged and its error returned.
 // A job that shouldn't wait posts from its own goroutine; statuses follow call order.
 func (p *Progress) Post(ctx context.Context, data []byte) error {
 	p.mu.Lock()

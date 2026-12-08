@@ -77,16 +77,16 @@ forge script script/SafeTx.s.sol:SafeTx --sig "exec(address,address,uint256,byte
 ```
 
 The same two steps, with `<contract>` and `"$(cast calldata "acceptOwnership()")"`, make the Safe the contract's owner.
-Execute one Safe transaction before approving the next: approvals are bound to the Safe's nonce, and executing another transaction first voids them.
+Execute one Safe transaction before approving the next ([docs/owners.md §3](../../docs/owners.md#3-traps)).
 
 Any later owner call goes the same way, for example a new version: `"$(cast calldata "addTeeVersion(uint256,bytes32,bytes32,bytes32[])" …)"`.
-A call that charges a fee, such as `addKey`, `deleteKey`, `directBackup` or `directRestore`, takes the fee in place of the `0`, and the Safe pays it from its own balance: send the Safe the fee first.
-FlareTeeManager keeps whatever it is sent, so quote the fee (`calculateFeeByTeeIds`) and send no more.
+A call that charges a fee, such as `addKey`, `deleteKey`, `directBackup` or `directRestore`, takes the fee in place of the `0`, from the Safe's own balance ([docs/owners.md §5](../../docs/owners.md#5-handing-a-project-to-a-safe)): send the Safe the fee first.
+Pass exactly the quoted fee (`calculateFeeByTeeIds`) as the value: FlareTeeManager keeps any excess.
 
 ### A project to a Safe
 
 The extension owner allows the Safe as a project owner (through `SafeTx` if a Safe owns the extension, with `addAllowedTeeWalletProjectOwners(uint256,address[])`).
-The script lists the Safe even if the extension allows every project owner, so a later `disallowAllTeeWalletProjectOwners` doesn't strand the proposal:
+The script lists the Safe even while the extension allows every project owner ([docs/owners.md §5](../../docs/owners.md#5-handing-a-project-to-a-safe)):
 
 ```bash
 forge script script/Handover.s.sol:Handover --sig "allowProjectOwner(uint256,address)" <extensionId> <safe> --rpc-url coston2 --account <extensionOwner> --broadcast
@@ -115,7 +115,7 @@ To hand it to a Safe, its owner proposes the Safe, and the Safe accepts through 
 cast send <walletProjectOwner> "transferOwnership(address)" <safe> --rpc-url coston2 --account <owner>
 ```
 
-Its ownership can't be renounced: without an owner, no one could hand the project on or pause its wallets.
+Its ownership can't be renounced ([docs/owners.md §6](../../docs/owners.md#6-a-contract-as-project-owner)).
 
 Allow it as a project owner, as for a Safe above, with `<walletProjectOwner>` in place of `<safe>`.
 The extension must also support the `EVM` key type; once, from the extension owner:
@@ -156,7 +156,7 @@ A wallet takes four steps.
 4. Anyone relays the key's proof to `confirmKey`, which enables the wallet.
    The TEE posts the `KEY_GENERATE` result to its proxy; its data is JSON: `keyExistence`, the ABI-encoded `IWalletKeyManager.KeyExistence`, and `signature`, the TEE's 65 bytes R ‖ S ‖ V with V 0 or 1, which `confirmKey` takes as `Signature(V + 27, R, S)`.
 
-A wallet gets one generated key: the first key confirmed puts the wallet in production, and FlareTeeManager then confirms no other new key, so of two `addKey` calls only one key counts, and the other's fee is lost.
+A wallet gets one generated key: of two `addKey` calls, only the key confirmed first counts, and the other's fee is lost ([docs/owners.md §6](../../docs/owners.md#6-a-contract-as-project-owner)).
 More machines get the key by restore, through the backup manager below.
 
 The creator then names who may sign with the wallet in the extension's contract:

@@ -29,9 +29,9 @@ End to end needs a chain, and runs by hand: nothing runs it automatically yet.
 
 ## Go tests
 
-- `make test` runs every test twice: with cgo off, as the image builds the extension, and with cgo on and the race detector.
+- `make test` runs every test twice: with cgo off, as the image builds the extension and the launcher, and with cgo on and the race detector.
   go-ethereum's secp256k1 code differs between the two, so a test that passes in one mode only can still fail in the image.
-- A plain `go test ./...` runs one mode, without the race detector, and skips `launcher/`, a module of its own.
+- A plain `go test ./...` runs one mode, with cgo wherever gcc is installed, without the race detector, and skips `launcher/`, a module of its own.
 - Test a handler by calling it directly; the envelope, the deadline and the result's fields are the library's.
 - `internal/fakenode` is a fake sign port for tests: it signs and decrypts with a fixed test key, records the results a long-running job posts, and holds one wallet key.
   `fce conformance` starts one with the same keys.
@@ -42,7 +42,7 @@ End to end needs a chain, and runs by hand: nothing runs it automatically yet.
 Each extension's `conformance/` holds its golden cases, one JSON file each: an op's payload, and the result and posts it must give.
 [The extension contract](extension-contract.md#fixtures) describes the format.
 
-- `internal/app/fixtures_test.go` builds them from Go values, and `golden.Check` compares them with the committed files: a missing, extra or out-of-date file fails, and `-update` rewrites them.
+- `internal/app/fixtures_test.go` builds them from Go values, and `golden.Check`, from the shared `internal/golden`, compares them with the committed files: a missing, extra or out-of-date file fails, and `-update` rewrites them.
   Either way it fails on a set the runner would refuse, such as one op pair on both channels.
 - `fce conformance` sends them in name order to one process, so a fixture may rely on the ones before it; number them to keep that order visible.
 - `again` pins what every later send of the same message answers: the runner sends it again, so replays are tested.
@@ -71,9 +71,11 @@ Each extension's `conformance/` holds its golden cases, one JSON file each: an o
 
 `fce deploy`, `fce add-version` and `fce governance` deploy and register an extension on a chain, and `fce status` compares the result with the deployment record they keep; the tooling repo's README describes them.
 Try them on an anvil fork first, `anvil --fork-url <the network's RPC>` and `-rpc http://127.0.0.1:8545`, signing with one of the funded accounts anvil prints, imported with `cast wallet import`: it costs nothing, and nothing reaches the chain.
-Then `fce run` starts a test machine of the extension, fcc-node in test mode with the extension's image, and takes it to production; `fce send` calls the extension's contract and waits for each instruction's result, and `fce direct` posts a direct action to the machine; both check the result's signatures.
+Then `fce run` starts a test machine of the extension, fcc-node in test mode with the extension's image, and takes it to production.
+`fce send` calls the extension's contract and waits for each instruction's result, and `fce direct` posts a direct action to the machine; both check the result's signatures.
 A test machine has no TEE: its operator holds its key, and while its version is allowed, contracts accept its signatures, so run it on an extension real users don't use ([test machines](assumptions.md#test-machines)).
-An extension with wallet keys, such as the wallets, capsule and attest examples, needs a wallet: `fce wallet`, after `fce run -detach`, sets one up whose key that machine holds, so it dies with the machine; `-tee` puts the key on another machine of the extension in production instead.
+An extension with wallet keys, such as the wallets, capsule and attest examples, needs a wallet.
+`fce wallet`, after `fce run -detach`, sets one up whose key that machine holds, so it dies with the machine; `-tee` puts the key on another machine of the extension in production instead.
 `fce run -name` starts a second machine of the extension, and `fce wallet restore` copies the key to it, so a handover, such as the capsule and attest examples', can be tested too.
 Ctrl-C, or `fce stop` after `fce run -detach`, pauses the machine on chain and removes it.
 `fce run` needs a public URL, and the chain itself, not a fork, whose data providers deliver the machine's challenge and its instructions; the tooling repo's README describes what it takes, and how to set the same stack up by hand.

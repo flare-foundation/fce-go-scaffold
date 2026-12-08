@@ -37,7 +37,7 @@ As the [template](../../template/README.md):
 | `AUCTION` | `END` | instruction | `abi.encode(uint64 round, uint64 bids)` | `abi.encode(round, bids, address winner, uint256 amount, bytes signature)` |
 
 The state lives in memory: the admin, the secrets, the last counter accepted from each admin, and for each round its leading bid and which bids it has seen.
-A reboot wipes it, and the TEE comes back with a new key, so a new address, and a new registration.
+A reboot wipes it, and the TEE comes back with a new key, so a new address, which payloads signed before don't name, and a new registration.
 Results and logs are public, so they never hold a secret.
 
 ### `SET_ADMIN`
@@ -64,7 +64,6 @@ A replay, whenever it comes, changes nothing, so `PROVISION` needs no counter.
 Replaces a provisioned secret.
 Replayed later, an old rotation would set the secret back, so the admin numbers rotations: each `counter` must be above the last one this TEE accepted from that admin, or it answers `error: counter not above the last`.
 Counters may skip; send rotations one at a time, in order.
-Memory is enough: payloads signed before a reboot name the old address, which the new TEE refuses.
 
 ### Encrypting
 
@@ -217,14 +216,7 @@ Relaunch the TEEs after moving to a new contract version, or bind both to the co
 - `fce image-check ./examples/direct`: build the image, then check it from the outside.
 
 The fixtures run in name order in one process, so they are numbered: the admin is set before the admin actions.
-`02-set-admin.json` gives `again`: conformance sends it again, and the repeat is refused, its `nonce` no longer above the last.
-`11-set-admin-older.json` sends a `setAdmin` numbered at or below the last applied: refused, as one delivered after a newer one.
-`05-rotate.json` gives `again`, the answer to every later send of the same message: conformance sends it again, so it checks the replay is refused.
-`09-provision-replayed-after-rotate.json` sends `03-provision`'s message after the rotation: refused, so even a late replay changes nothing.
-`12-bid-before-start.json` sends a bid before its round's start: counted.
-`15-bid-copied.json` sends alice's bid as bob's, and `16-bid-not-a-bid.json` the admin's secret as a bid: both counted, as invalid.
-`17-end-bid-missing.json` ends the round before its last bid arrived: refused.
-`19-end.json` ends it, naming alice the winner, signed by the fake sign port's key; the forge tests submit that result to the contract.
-`20-end-not-started.json` ends a round whose start never came: refused.
+Each fixture's `description` says what it checks; `again` gives the answer to a repeat send.
+`19-end.json`'s result is signed by the fake sign port's key; the forge tests submit it to the contract.
 Their secrets and bids are encrypted to the fake sign port's key once, with `fce encrypt`, and kept as constants in the test: encryption is randomized, so encrypting again would change the fixtures.
 The forge tests check the state verifier against each way a TEE can lag or misreport, and that it never reverts: a revert would block every availability check of the machine.

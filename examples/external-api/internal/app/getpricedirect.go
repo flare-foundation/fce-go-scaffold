@@ -30,11 +30,9 @@ type priceFinal struct {
 	Sources  int    `json:"sources"`
 }
 
-// getPriceDirect is getPrice for direct actions, in JSON, and unsigned: the
-// proxy picks a direct action's id, so a signed answer could pass as an
-// instruction's. Anyone the proxy lets in can send it; a replay fetches again
-// and changes nothing, so it is idempotent, but each one costs a request to
-// every source, and their rate limits are shared.
+// getPriceDirect is getPrice in JSON, unsigned: the proxy picks a direct
+// action's id, so a signed answer could pass as an instruction's. Idempotent,
+// but each call hits every source.
 func (p *prices) getPriceDirect(_ context.Context, d *types.DirectInstruction) ([]byte, extension.Run, error) {
 	var m getPriceDirectMessage
 	if err := payload.DecodeJSON(d.Message, &m); err != nil {

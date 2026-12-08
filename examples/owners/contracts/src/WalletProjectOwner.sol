@@ -23,7 +23,6 @@ interface IWalletSigners {
 /// @dev A wallet takes four steps: its creator calls createWallet; each admin calls
 /// FlareTeeManager.confirmAdmin(walletId) from its own address; its creator calls addKey; then anyone
 /// relays the TEE's signed key proof to confirmKey, which enables the wallet.
-/// A wallet gets one generated key; more machines get it by restore.
 /// Its owner, typically a Safe, names a backup manager to copy keys between machines with
 /// setBackupManager, can pause wallets and delete keys in an emergency, and can hand the project on
 /// with proposeProjectOwner.
@@ -162,9 +161,9 @@ contract WalletProjectOwner is Ownable2Step {
     /// @notice Has `_teeId`, a machine of the extension in production, generate the wallet's key.
     /// The first call closes the wallet's initialization, so every admin must have confirmed.
     /// Pays quoteAddKey and refunds the rest; the creator can claim the fee back if the TEE never
-    /// runs the instruction. Callable again, for another TEE, until a key is confirmed; but only the
-    /// first key confirmed counts: it enables the wallet, and FlareTeeManager then confirms no other
-    /// new key, so a key added meanwhile is lost with its fee. More machines get the key by restore.
+    /// runs the instruction. Callable again for another TEE until a key is confirmed; only the first
+    /// key confirmed counts, so a key added meanwhile is lost with its fee. More machines get the key
+    /// by restore.
     function addKey(bytes32 _walletId, address _teeId)
         external
         payable
@@ -182,8 +181,7 @@ contract WalletProjectOwner is Ownable2Step {
     }
 
     /// @notice Confirms a key from the TEE's signed proof, which FlareTeeManager checks, so anyone may
-    /// relay it; the first new key enables the wallet, after which FlareTeeManager confirms only
-    /// restored copies of it.
+    /// relay it; enables the wallet on its first key.
     function confirmKey(IWalletKeyManager.KeyExistence calldata _proof, Signature calldata _signature) external {
         require(creatorOf[_proof.walletId] != address(0), UnknownWallet(_proof.walletId));
         IWalletKeyManager(flareTeeManager).confirmKey(_proof, _signature);

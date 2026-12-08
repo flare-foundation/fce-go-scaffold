@@ -125,8 +125,7 @@ const (
 )
 
 var (
-	// activateArgs is ACTIVATE's payload, as PersistentBase.setWriter builds it:
-	// abi.encode(chainId, contract, epoch, seq, head, walletId, keyId, storeUrl).
+	// activateArgs is ACTIVATE's payload, as PersistentBase.setWriter encodes it.
 	activateArgs = abi.Arguments{
 		{Name: "chainID", Type: abiType("uint256")},
 		{Name: "contract", Type: abiType("address")},
@@ -137,18 +136,17 @@ var (
 		{Name: "keyID", Type: abiType("uint64")},
 		{Name: "storeURL", Type: abiType("string")},
 	}
-	// freezeArgs is FREEZE's payload: abi.encode(epoch).
+	// freezeArgs is FREEZE's payload, as PersistentBase.freeze encodes it.
 	freezeArgs = abi.Arguments{{Name: "epoch", Type: abiType("uint64")}}
-	// positionArgs is ACTIVATE's answer: abi.encode(epoch, seq, head).
+	// positionArgs is ACTIVATE's answer.
 	positionArgs = abi.Arguments{
 		{Name: "epoch", Type: abiType("uint64")},
 		{Name: "seq", Type: abiType("uint64")},
 		{Name: "head", Type: abiType("bytes32")},
 	}
-	// checkpointArgs is FREEZE's answer, what the contract's commit takes:
-	// abi.encode(epoch, seq, head, signature).
+	// checkpointArgs is FREEZE's answer, what commit takes.
 	checkpointArgs = append(slices.Clone(positionArgs), abi.Argument{Name: "signature", Type: abiType("bytes")})
-	// writeArgs is a write's answer: abi.encode(answer, epoch, seq, head, signature).
+	// writeArgs is a write's answer: answer, then what commit takes.
 	writeArgs = append(abi.Arguments{{Name: "answer", Type: abiType("bytes")}}, checkpointArgs...)
 )
 
@@ -309,8 +307,7 @@ func (l *Log) Deployment() (Deployment, error) {
 	return *dep, nil
 }
 
-// Pack encodes a write's answer for its result: abi.encode(answer, epoch, seq,
-// head, signature), what the contract's commit takes after answer.
+// Pack encodes a write's answer for its result: answer, then what commit takes.
 func (cp Checkpoint) Pack(answer []byte) ([]byte, error) {
 	return writeArgs.Pack(answer, cp.Epoch, cp.Seq, cp.Head, cp.Signature)
 }
@@ -364,11 +361,10 @@ type activation struct {
 	StoreURL string
 }
 
-// activate makes this TEE the writer of a new epoch, from the checkpoint the
-// contract last committed. If its own log ends there, it keeps its state;
-// otherwise it reads the log back from the store and replays it, answering
-// pending until done; a newer activation supersedes that. Only the contract's
-// owner gets here, through setWriter. It answers abi.encode(epoch, seq, head).
+// activate makes this TEE the writer of the epoch ACTIVATE names, from the
+// committed checkpoint: it keeps its state if its log ends there, starts empty
+// if the log is empty, else restores in a job. Only the owner gets here, via
+// setWriter.
 func (l *Log) activate(ctx context.Context, i *instruction.DataFixed) ([]byte, extension.Run, error) {
 	var p activation
 	if err := payload.DecodeABI(activateArgs, i.OriginalMessage, &p); err != nil {
@@ -625,10 +621,8 @@ func walk(ctx context.Context, s Store, target Position, keep int) ([]common.Has
 	return ids, kept, nil
 }
 
-// freeze stops writes for good in the current epoch, for a handover: it
-// answers the final checkpoint, signed, abi.encode(epoch, seq, head,
-// signature), the same every time. Reads go on. Only the contract's owner gets
-// here, through freeze.
+// freeze ends writes in the current epoch and answers its final checkpoint,
+// signed, the same every time; reads go on. Only the owner gets here, via freeze.
 func (l *Log) freeze(ctx context.Context, i *instruction.DataFixed) ([]byte, extension.Run, error) {
 	var epoch uint64
 	if err := payload.DecodeABI(freezeArgs, i.OriginalMessage, &epoch); err != nil {

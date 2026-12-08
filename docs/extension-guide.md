@@ -14,9 +14,7 @@ Fork the scaffold, then work in [`template/`](../template):
 - `template/conformance/`: golden fixtures for your ops.
 - `template/contracts/`: the entrypoint contract, which sends your instructions; see [contracts.md](contracts.md).
 
-Change the template; leave the shared parts alone: `pkg/`, `sol/`, `conformance/`, `internal/`, `launcher/`, `docs/`, `fce-version`, `REPRODUCIBILITY.md`, the `Makefile`, `.golangci.yml`, `renovate.json5`, and the agent files.
-A fork gets fixes to them by merging upstream, and local edits there make those merges conflict.
-If you need a change in a shared part, propose it upstream.
+Change the template; leave the [shared parts](fork.md#what-is-yours) untouched, and propose changes to them upstream.
 
 Renaming the module path is optional: imports of `pkg/` resolve inside the module, so a fork builds without it.
 [Forking](fork.md) shows the renames, and how to merge upstream.
@@ -194,14 +192,9 @@ plain, err := tee.DecryptWallet(ctx, walletID, keyID, ciphertext) // ECIES with 
 - `go test ./template/...`: handler tests, and the fixtures are current.
 - `go test ./template/internal/app -update`: rewrite the fixtures after changing them.
 - `make lint test`: the linters, and the Go and forge tests.
-- Test a handler by calling it directly with a `DataFixed` or a `DirectInstruction`, as the template's tests do; the envelope is the library's job.
-- `internal/app/fixtures_test.go` builds the fixtures from Go values, and `golden.Check`, from the shared `internal/golden`, compares them with the committed files.
-  Without `-update` it fails when a committed fixture is missing, extra or out of date.
-  Either way it fails on a fixture set the runner would refuse, such as one op pair on both channels.
-- `fce conformance ./template`, with `fce` the tooling repo's CLI, builds the binary and checks it from the outside: your fixtures, then the rules every extension follows.
-- If you deviate from a recommendation on purpose, add `fce-i-know-what-im-doing` to the extension's directory, with the reason as its text; `fce` then warns instead of failing, and prints the reason.
-- The contract's forge tests read the instruction fixtures, so the contract and the handler can't drift apart; see [contracts.md](contracts.md).
-- [Testing](testing.md) covers every layer, and what to run before a change lands.
+- `fce conformance ./template`, with the tooling repo's CLI: checks the binary from the outside, your fixtures, then the rules every extension follows.
+
+[Testing](testing.md) covers every layer, and what to run before a change lands.
 
 ## 8. Your own environment variables
 

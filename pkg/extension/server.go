@@ -36,9 +36,7 @@ const (
 	// DefaultPostWindow is how long each result post from a long-running job retries.
 	DefaultPostWindow = time.Minute
 	// DefaultMaxResultSize caps a result as the node posts it to the proxy:
-	// signed, data base64-encoded. It is fcc-node v0.1.0's MaxFetchResponseSize,
-	// what the node already moves from the proxy within 2 s; fcc-proxy
-	// v0.1.0 refuses more than 25 MiB.
+	// signed, data base64-encoded; fcc-node v0.1.0's MaxFetchResponseSize.
 	DefaultMaxResultSize = 10 * 1024 * 1024
 )
 
@@ -92,8 +90,7 @@ func WithPostWindow(d time.Duration) Option {
 
 // WithMaxResultSize sets the largest result the node may post to the proxy,
 // measured as DefaultMaxResultSize is. A larger answer or final result fails
-// with status 0; a larger partial is not posted. The developer owns this
-// value: set it for your results and your link to the proxy. n <= 0 keeps
+// with status 0; a larger partial is not posted. n <= 0 keeps
 // DefaultMaxResultSize.
 func WithMaxResultSize(n int) Option {
 	return func(s *Server) {
@@ -104,11 +101,9 @@ func WithMaxResultSize(n int) Option {
 }
 
 // WithDirectTags also accepts direct actions with these submission tags,
-// besides submit, for an fcc-proxy adapted to send them. Empty tags are ignored,
-// and so are threshold and end: fcc-proxy picks a direct action's id, so a
-// direct result with an instruction's tag could pass as that instruction's.
-// Results echo the tag; handlers don't see it. Instructions keep threshold:
-// fcc-node refuses any other instruction tag.
+// besides submit. Empty tags are ignored, as are threshold and end: fcc-proxy
+// picks a direct action's id, so a direct result with an instruction's tag
+// could pass as that instruction's. Results echo the tag; handlers don't see it.
 func WithDirectTags(tags ...types.SubmissionTag) Option {
 	return func(s *Server) {
 		for _, t := range tags {
